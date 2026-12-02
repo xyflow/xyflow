@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 
+import { FRAMEWORK } from './constants';
+
 test.describe('Background', () => {
+  // Svelte has no backgrounds example, no offset prop and different pattern ids/centering
+  test.skip(FRAMEWORK === 'svelte', 'Svelte Background does not support offset yet');
+
   test.beforeEach(async ({ page }) => {
     await page.goto('/examples/backgrounds');
   });

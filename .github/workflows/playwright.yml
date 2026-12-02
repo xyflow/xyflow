@@ -18,8 +18,21 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v6
       - uses: ./.github/actions/ci-setup
-      - uses: ./.github/actions/ci-checks
-      - name: Run your tests
+      - id: checks
+        uses: ./.github/actions/ci-checks
+      # Each suite runs even if a previous one failed, as long as the build succeeded
+      - name: Run React tests
+        if: ${{ !cancelled() && steps.checks.outcome == 'success' }}
         run: CI=true pnpm test:react
+        env:
+          HOME: /root
+      - name: Run Svelte tests
+        if: ${{ !cancelled() && steps.checks.outcome == 'success' }}
+        run: CI=true pnpm test:svelte
+        env:
+          HOME: /root
+      - name: Run Vue tests
+        if: ${{ !cancelled() && steps.checks.outcome == 'success' }}
+        run: CI=true pnpm test:vue
         env:
           HOME: /root
