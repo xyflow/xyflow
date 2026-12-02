@@ -5,4 +5,4 @@
 "@xyflow/vue": patch
 ---
 
-Stop the viewport from auto-panning after a node is deleted while it is being dragged.
+Stop the viewport from auto-panning after the dragged node or selection is deleted.

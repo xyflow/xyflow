@@ -27,6 +27,7 @@ import type {
   OnSelectionDrag,
   UpdateNodePositions,
   InternalNodeBase,
+  NodeLookup,
 } from '../types';
 
 export type OnDrag<NodeType extends NodeBase = NodeBase> = (
@@ -130,6 +131,24 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       cancelAnimationFrame(autoPanState.frameId);
     }
     autoPanState = null;
+  }
+
+  function draggedNodesRemoved(nodeLookup: NodeLookup) {
+    if (nodeId) {
+      return !nodeLookup.has(nodeId);
+    }
+
+    if (!dragStarted || dragItems.size === 0) {
+      return false;
+    }
+
+    for (const id of dragItems.keys()) {
+      if (nodeLookup.has(id)) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   /*
@@ -359,8 +378,8 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 
       if (
         (isTouchEvent(dragEvent) && dragEvent.type === 'touchmove' && dragEvent.touches.length > 1) ||
-        // if user deletes a node while dragging, we need to abort the drag to prevent errors
-        (nodeId && !nodeLookup.has(nodeId))
+        // if user deletes the dragged nodes, we need to abort the drag to prevent errors
+        draggedNodesRemoved(nodeLookup)
       ) {
         abortDrag = true;
       }
@@ -402,10 +421,10 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       }
 
       const wasDragging = dragStarted;
+      const canceled = abortDrag || (wasDragging && draggedNodesRemoved(getStoreItems().nodeLookup));
       dragStarted = false;
       stopAutoPan();
 
-      const canceled = abortDrag || (wasDragging && !!nodeId && !getStoreItems().nodeLookup.has(nodeId));
       if (!wasDragging || canceled) {
         if (canceled && dragItems.size > 0) {
           getStoreItems().updateNodePositions(dragItems, false);
