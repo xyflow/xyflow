@@ -3,8 +3,6 @@ import { select, type Selection } from 'd3-selection';
 
 import {
   calcAutoPan,
-  clampPositionToParent,
-  getNodeDimensions,
   getEventPosition,
   getPointerPosition,
   isTouchEvent,
@@ -12,8 +10,9 @@ import {
   snapPosition,
   getInternalNodesBounds,
   rectToBox,
+  getNodeExtent,
 } from '../utils';
-import { calculateSnapOffset, getDragItems, getEventHandlerParams, hasSelector } from './utils';
+import { calculateSnapOffset, getDragItems, getEventHandlerParams, hasSelector, getDragItemExtent } from './utils';
 import type {
   NodeBase,
   NodeDragItem,
@@ -216,21 +215,7 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
           : snapPosition(nextPosition, snapGrid);
       }
 
-      let adjustedNodeExtent: CoordinateExtent | null = null;
-
-      if (isMultiDrag && nodeExtent && !dragItem.extent && nodesBox) {
-        const { positionAbsolute } = dragItem.internals;
-        const x1 = positionAbsolute.x - nodesBox.x + nodeExtent[0][0];
-        const x2 = positionAbsolute.x + dragItem.measured.width - nodesBox.x2 + nodeExtent[1][0];
-
-        const y1 = positionAbsolute.y - nodesBox.y + nodeExtent[0][1];
-        const y2 = positionAbsolute.y + dragItem.measured.height - nodesBox.y2 + nodeExtent[1][1];
-
-        adjustedNodeExtent = [
-          [x1, y1],
-          [x2, y2],
-        ];
-      }
+      const adjustedNodeExtent = getDragItemExtent(dragItem, nodesBox, nodeExtent);
 
       const { position, positionAbsolute } = calculateNodePosition({
         nodeId: id,
@@ -272,63 +257,45 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
     }
   }
 
-  function constrainAutoPan(movement: number[], zoom: number, nodeLookup: Map<string, InternalNodeBase<NodeType>>) {
+  function constrainAutoPan(movement: number[]) {
     const [xMovement, yMovement] = movement;
     if (!xMovement && !yMovement) {
       return movement;
     }
 
+    const { nodeLookup, nodeExtent } = getStoreItems();
+    const nodesBox = dragItems.size > 1 && nodeExtent ? rectToBox(getInternalNodesBounds(dragItems)) : null;
+
     let canPanX = !xMovement;
     let canPanY = !yMovement;
 
     for (const [id, dragItem] of dragItems) {
-      const node = nodeLookup.get(id);
-      if (!node) {
-        continue;
-      }
+      if (!nodeLookup.has(id)) continue; // deleted mid-drag, same as updateNodes
 
-      const parent = node.parentId ? nodeLookup.get(node.parentId) : undefined;
-      if (node.extent !== 'parent' || node.expandParent || !parent) {
-        return movement;
-      }
-
-      const { width, height } = getNodeDimensions(parent);
-      if (!width || !height) {
-        return movement;
-      }
+      const extent = getNodeExtent(dragItem, nodeLookup, getDragItemExtent(dragItem, nodesBox, nodeExtent));
+      if (!extent) return movement; // this node is unbounded, so panning always moves it
 
       const { x, y } = dragItem.internals.positionAbsolute;
-      const next = clampPositionToParent(
-        { x: x - xMovement / zoom, y: y - yMovement / zoom },
-        getNodeDimensions(node),
-        parent
-      );
+      const { width, height } = dragItem.measured;
 
-      // A viewport pan moves a dragged node in the opposite direction in flow coordinates.
-      canPanX ||= xMovement * (x - next.x) > 0;
-      canPanY ||= yMovement * (y - next.y) > 0;
+      canPanX ||= xMovement > 0 ? x > extent[0][0] : x < extent[1][0] - width;
+      canPanY ||= yMovement > 0 ? y > extent[0][1] : y < extent[1][1] - height;
 
-      if (canPanX && canPanY) {
-        return movement;
-      }
+      if (canPanX && canPanY) break;
     }
 
     return [canPanX ? xMovement : 0, canPanY ? yMovement : 0];
   }
 
   async function autoPan(loop: AutoPanLoop) {
-    const { transform, panBy, autoPanSpeed, autoPanOnNodeDrag, nodeLookup } = getStoreItems();
+    const { transform, panBy, autoPanSpeed, autoPanOnNodeDrag } = getStoreItems();
 
     if (!containerBounds || !autoPanOnNodeDrag) {
       stopAutoPan();
       return;
     }
 
-    const [xMovement, yMovement] = constrainAutoPan(
-      calcAutoPan(mousePosition, containerBounds, autoPanSpeed),
-      transform[2],
-      nodeLookup
-    );
+    const [xMovement, yMovement] = constrainAutoPan(calcAutoPan(mousePosition, containerBounds, autoPanSpeed));
 
     if (xMovement !== 0 || yMovement !== 0) {
       lastPos.x = (lastPos.x ?? 0) - xMovement / transform[2];
