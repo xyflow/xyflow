@@ -1,5 +1,16 @@
 # @xyflow/system
 
+## 1.0.2
+### Patch Changes
+
+
+
+- [`e61df01`](https://github.com/xyflow/xyflow/commit/e61df016052ce2ab34b53689eafc20fe8c5fba10) - Stop auto-panning when dragged nodes reach their `extent` or `nodeExtent`.
+
+
+
+- [#6133](https://github.com/xyflow/xyflow/pull/6133) [`ec13391`](https://github.com/xyflow/xyflow/commit/ec133914f5a0d07c36a0344b2af2a2c12aece165) - Stop the viewport from auto-panning after the dragged node or selection is deleted.
+
 ## 1.0.1
 ### Patch Changes
 
