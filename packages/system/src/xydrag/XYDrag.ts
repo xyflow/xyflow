@@ -98,7 +98,7 @@ export type DragUpdateParams = {
   domNode: Element;
 };
 
-type AutoPanState = { frameId?: number };
+type AutoPanLoop = { frameId?: number };
 
 export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends EdgeBase = EdgeBase>({
   onNodeMouseDown,
@@ -109,7 +109,7 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 }: XYDragParams<NodeType, EdgeType>): XYDragInstance {
   let lastPos: { x: number | null; y: number | null } = { x: null, y: null };
   let dragItems = new Map<string, NodeDragItem>();
-  let autoPanState: AutoPanState | null = null;
+  let autoPanLoop: AutoPanLoop | null = null;
   let mousePosition: XYPosition = { x: 0, y: 0 };
   let initialMousePosition: XYPosition = { x: 0, y: 0 };
   let containerBounds: DOMRect | null = null;
@@ -127,10 +127,10 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
   let domNode: Element | undefined;
 
   function stopAutoPan() {
-    if (autoPanState?.frameId !== undefined) {
-      cancelAnimationFrame(autoPanState.frameId);
+    if (autoPanLoop?.frameId !== undefined) {
+      cancelAnimationFrame(autoPanLoop.frameId);
     }
-    autoPanState = null;
+    autoPanLoop = null;
   }
 
   function draggedNodesRemoved(nodeLookup: NodeLookup) {
@@ -270,7 +270,7 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
     }
   }
 
-  async function autoPan(state: AutoPanState) {
+  async function autoPan(loop: AutoPanLoop) {
     const { transform, panBy, autoPanSpeed, autoPanOnNodeDrag } = getStoreItems();
 
     if (!containerBounds || !autoPanOnNodeDrag) {
@@ -284,14 +284,14 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       lastPos.x = (lastPos.x ?? 0) - xMovement / transform[2];
       lastPos.y = (lastPos.y ?? 0) - yMovement / transform[2];
 
-      if ((await panBy({ x: xMovement, y: yMovement })) && autoPanState === state) {
+      if ((await panBy({ x: xMovement, y: yMovement })) && autoPanLoop === loop) {
         updateNodes(lastPos as XYPosition);
       }
     }
 
-    if (autoPanState === state) {
-      state.frameId = requestAnimationFrame(() => {
-        void autoPan(state);
+    if (autoPanLoop === loop) {
+      loop.frameId = requestAnimationFrame(() => {
+        void autoPan(loop);
       });
     }
   }
@@ -389,9 +389,9 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
         return;
       }
 
-      if (!autoPanState && autoPanOnNodeDrag && dragStarted) {
-        autoPanState = {};
-        void autoPan(autoPanState);
+      if (!autoPanLoop && autoPanOnNodeDrag && dragStarted) {
+        autoPanLoop = {};
+        void autoPan(autoPanLoop);
       }
 
       if (!dragStarted) {
