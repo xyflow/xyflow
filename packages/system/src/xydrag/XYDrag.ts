@@ -467,17 +467,17 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
     }
 
     domNode = params.domNode;
+
     if (d3Selection) {
-      abortDrag = true;
       stopAutoPan();
       d3Selection.on('.drag', null);
     }
+
     d3Selection = select(domNode);
     d3Selection.call(d3DragInstance);
   }
 
   function destroy() {
-    abortDrag = true;
     stopAutoPan();
     d3Selection?.on('.drag', null);
     d3Selection = null;
