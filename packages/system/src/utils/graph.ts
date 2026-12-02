@@ -45,11 +45,22 @@ export const isEdgeBase = <EdgeType extends EdgeBase = EdgeBase>(element: unknow
  * @returns A boolean indicating whether the element is an Node
  */
 export const isNodeBase = <NodeType extends NodeBase = NodeBase>(element: unknown): element is NodeType =>
-    !!element && typeof element === 'object' && 'id' in element && 'position' in element && !('source' in element) && !('target' in element);
+  !!element &&
+  typeof element === 'object' &&
+  'id' in element &&
+  'position' in element &&
+  !('source' in element) &&
+  !('target' in element);
 
 export const isInternalNodeBase = <NodeType extends InternalNodeBase = InternalNodeBase>(
   element: unknown
-): element is NodeType => !!element && typeof element === 'object' &&  'id' in element && 'internals' in element && !('source' in element) && !('target' in element);
+): element is NodeType =>
+  !!element &&
+  typeof element === 'object' &&
+  'id' in element &&
+  'internals' in element &&
+  !('source' in element) &&
+  !('target' in element);
 
 /**
  * This util is used to tell you what nodes, if any, are connected to the given node
@@ -434,27 +445,7 @@ export function calculateNodePosition<NodeType extends NodeBase>({
   const { x: parentX, y: parentY } = parentNode ? parentNode.internals.positionAbsolute : { x: 0, y: 0 };
 
   const origin = node.origin ?? nodeOrigin;
-  let extent = node.extent || nodeExtent;
-
-  if (node.extent === 'parent' && !node.expandParent) {
-    if (!parentNode) {
-      onError?.('005', errorMessages['error005']());
-    } else {
-      const { width: parentWidth, height: parentHeight } = getNodeDimensions(parentNode);
-
-      if (parentWidth && parentHeight) {
-        extent = [
-          [parentX, parentY],
-          [parentX + parentWidth, parentY + parentHeight],
-        ];
-      }
-    }
-  } else if (parentNode && isCoordinateExtent(node.extent)) {
-    extent = [
-      [node.extent[0][0] + parentX, node.extent[0][1] + parentY],
-      [node.extent[1][0] + parentX, node.extent[1][1] + parentY],
-    ];
-  }
+  const extent = getNodeExtent(node, nodeLookup, nodeExtent, onError);
 
   const positionAbsolute = isCoordinateExtent(extent)
     ? clampPosition(nextPosition, extent, node.measured)
@@ -533,10 +524,7 @@ export async function getElementsToRemove<NodeType extends NodeBase = NodeBase, 
   const matchingEdgeMap = new Map<string, EdgeType>();
 
   for (const edge of edges) {
-    if (
-      edge.deletable !== false &&
-      (matchingNodeMap.has(edge.source) || matchingNodeMap.has(edge.target))
-    ) {
+    if (edge.deletable !== false && (matchingNodeMap.has(edge.source) || matchingNodeMap.has(edge.target))) {
       matchingEdgeMap.set(edge.id, edge);
     }
   }
@@ -567,4 +555,40 @@ export async function getElementsToRemove<NodeType extends NodeBase = NodeBase, 
   }
 
   return onBeforeDeleteResult;
+}
+
+// @internal
+export function getNodeExtent(
+  node: Pick<InternalNodeBase, 'extent' | 'parentId' | 'expandParent'>,
+  nodeLookup: NodeLookup,
+  nodeExtent?: CoordinateExtent,
+  onError?: OnError
+): CoordinateExtent | undefined {
+  const parentNode = node.parentId ? nodeLookup.get(node.parentId) : undefined;
+  const { x: parentX, y: parentY } = parentNode?.internals.positionAbsolute ?? { x: 0, y: 0 };
+
+  if (node.extent === 'parent') {
+    if (node.expandParent) return undefined;
+
+    if (!parentNode) {
+      onError?.('005', errorMessages['error005']());
+      return undefined;
+    }
+    const { width, height } = getNodeDimensions(parentNode);
+    return width && height
+      ? [
+          [parentX, parentY],
+          [parentX + width, parentY + height],
+        ]
+      : undefined;
+  }
+
+  if (parentNode && isCoordinateExtent(node.extent)) {
+    return [
+      [node.extent[0][0] + parentX, node.extent[0][1] + parentY],
+      [node.extent[1][0] + parentX, node.extent[1][1] + parentY],
+    ];
+  }
+
+  return isCoordinateExtent(node.extent) ? node.extent : nodeExtent;
 }
