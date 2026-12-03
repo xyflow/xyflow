@@ -13,6 +13,7 @@ type EdgeRendererProps<EdgeType extends Edge = Edge> = Pick<
   | 'onEdgeDoubleClick'
   | 'defaultMarkerColor'
   | 'onlyRenderVisibleElements'
+  | 'isEdgeVisible'
   | 'onReconnect'
   | 'onEdgeContextMenu'
   | 'onEdgeMouseEnter'
@@ -32,6 +33,7 @@ type EdgeRendererProps<EdgeType extends Edge = Edge> = Pick<
 function EdgeRendererComponent<EdgeType extends Edge = Edge>({
   defaultMarkerColor,
   onlyRenderVisibleElements,
+  isEdgeVisible,
   rfId,
   edgeTypes,
   noPanClassName,
@@ -56,7 +58,7 @@ function EdgeRendererComponent<EdgeType extends Edge = Edge>({
   const zIndexMode = useOptionsStore((s) => s.zIndexMode);
   const defaultEdgeOptions = useOptionsStore((s) => s.defaultEdgeOptions);
 
-  const edgeIds = useVisibleEdgeIds(onlyRenderVisibleElements);
+  const edgeIds = useVisibleEdgeIds(onlyRenderVisibleElements, isEdgeVisible as any);
 
   return (
     <div className="react-flow__edges">
