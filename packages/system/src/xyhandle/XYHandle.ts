@@ -10,17 +10,20 @@ import {
   ConnectionMode,
   Position,
   oppositePosition,
-  ConnectionInProgress,
-  type Handle,
+  type ConnectionInProgress,
+  type HandleBounds,
   type Connection,
+  type NodeBase,
+  type EdgeBase,
+  type InternalNodeBase,
 } from '../types';
 
 import { getClosestHandle, isConnectionValid, getHandleType, getHandle } from './utils';
-import { IsValidParams, OnPointerDownParams, Result, XYHandleInstance } from './types';
+import { type IsValidParams, type OnPointerDownParams, type Result, type XYHandleInstance } from './types';
 
 const alwaysValid = () => true;
 
-function onPointerDown(
+function onPointerDown<NodeType extends NodeBase = NodeBase, EdgeType extends EdgeBase = EdgeBase>(
   event: MouseEvent | TouchEvent,
   {
     connectionMode,
@@ -47,12 +50,12 @@ function onPointerDown(
     autoPanSpeed,
     dragThreshold = 1,
     handleDomNode,
-  }: OnPointerDownParams
+  }: OnPointerDownParams<NodeType, EdgeType>
 ) {
   // when xyflow is used inside a shadow root we can't use document
   const doc = getHostForElement(event.target);
   let autoPanId = 0;
-  let closestHandle: Handle | null;
+  let closestHandle: HandleBounds | null;
 
   const { x, y } = getEventPosition(event);
   const handleType = getHandleType(edgeUpdaterType, handleDomNode);
@@ -81,12 +84,12 @@ function onPointerDown(
     }
     const [x, y] = calcAutoPan(position, containerBounds, autoPanSpeed);
 
-    panBy({ x, y });
+    void panBy({ x, y });
     autoPanId = requestAnimationFrame(autoPan);
   }
 
   // Stays the same for all consecutive pointermove events
-  const fromHandle: Handle = {
+  const fromHandle: HandleBounds = {
     ...fromHandleInternal,
     nodeId,
     type: handleType,
@@ -96,7 +99,7 @@ function onPointerDown(
   const fromInternalNode = nodeLookup.get(nodeId)!;
   const from = getHandlePosition(fromInternalNode, fromHandle, Position.Left, true);
 
-  let previousConnection: ConnectionInProgress = {
+  let previousConnection: ConnectionInProgress<InternalNodeBase<NodeType>> = {
     inProgress: true,
     isValid: null,
 
@@ -177,7 +180,7 @@ function onPointerDown(
       ? getHandlePosition(fromInternalNode, fromHandle, Position.Left, true)
       : previousConnection.from;
 
-    const newConnection: ConnectionInProgress = {
+    const newConnection = {
       ...previousConnection,
       from,
       isValid,
@@ -214,6 +217,7 @@ function onPointerDown(
       const { inProgress, ...connectionState } = previousConnection;
       const finalConnectionState = {
         ...connectionState,
+        to: pointToRendererPoint(previousConnection.to, getTransform()),
         toPosition: previousConnection.toHandle ? previousConnection.toPosition : null,
       };
 
@@ -246,7 +250,7 @@ function onPointerDown(
 }
 
 // checks if  and returns connection in form of an object { source: 123, target: 312 }
-function isValidHandle(
+function isValidHandle<NodeType extends NodeBase = NodeBase, EdgeType extends EdgeBase = EdgeBase>(
   event: MouseEvent | TouchEvent,
   {
     handle,
@@ -259,7 +263,7 @@ function isValidHandle(
     flowId,
     isValidConnection = alwaysValid,
     nodeLookup,
-  }: IsValidParams
+  }: IsValidParams<NodeType, EdgeType>
 ) {
   const isTarget = fromType === 'target';
   const handleDomNode = handle

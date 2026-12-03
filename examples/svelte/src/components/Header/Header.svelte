@@ -12,6 +12,7 @@
 		'dagre',
 		'detached-handle',
 		'drag-n-drop',
+		'drag-threshold',
 		'edges',
 		'edge-toolbar',
 		'figma',
@@ -22,6 +23,7 @@
 		'node-resizer',
 		'overview',
 		'self-attach',
+		'setnodes-batching',
 		'stress',
 		'subflows',
 		'two-way-viewport',
@@ -29,7 +31,8 @@
 		'usesvelteflow',
 		'useupdatenodeinternals',
 		'validation',
-		'reset'
+		'reset',
+		'unmount'
 	];
 
 	const onChange = (event: Event) => {
@@ -41,7 +44,7 @@
 <header>
 	<div class="logo">Svelte Flow</div>
 	<select onchange={onChange} value={page.route.id}>
-		{#each routes as route}
+		{#each routes as route (route)}
 			<option value={`/examples/${route}`}>{route}</option>
 		{/each}
 	</select>

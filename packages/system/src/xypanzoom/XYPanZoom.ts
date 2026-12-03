@@ -5,10 +5,10 @@ import { interpolateZoom, interpolate } from 'd3-interpolate';
 import {
   type CoordinateExtent,
   type Viewport,
-  PanZoomTransformOptions,
-  PanZoomUpdateOptions,
-  PanZoomParams,
-  PanZoomInstance,
+  type PanZoomTransformOptions,
+  type PanZoomUpdateOptions,
+  type PanZoomParams,
+  type PanZoomInstance,
 } from '../types';
 import { clamp, isNumeric } from '../utils';
 import { getD3Transition, viewportToTransform, wheelDelta } from './utils';
@@ -25,12 +25,26 @@ import { transition } from 'd3-transition';
 
 export type ZoomPanValues = {
   isZoomingOrPanning: boolean;
-  usedRightMouseButton: boolean;
   prevViewport: Viewport;
   mouseButton: number;
   timerId: ReturnType<typeof setTimeout> | undefined;
   panScrollTimeout: ReturnType<typeof setTimeout> | undefined;
   isPanScrolling: boolean;
+  // only set for mouse and touch drags; the drag starts once the pointer moved further than paneDragThreshold
+  pointerDrag: {
+    isTouch: boolean;
+    // identifier of the first touch, used to measure the distance of touch drags
+    touchId: number | null;
+    startX: number;
+    startY: number;
+    startTransform: ZoomTransform;
+    thresholdCrossed: boolean;
+    // d3-zoom reuses the last move event as sourceEvent for programmatic changes during the gesture
+    lastMove: Event | null;
+    // onPanZoomStart was called (can happen before the threshold is crossed, e.g. by a wheel zoom)
+    moveStarted: boolean;
+    dragging: boolean;
+  } | null;
 };
 
 export function XYPanZoom({
@@ -46,18 +60,47 @@ export function XYPanZoom({
 }: PanZoomParams): PanZoomInstance {
   const zoomPanValues: ZoomPanValues = {
     isZoomingOrPanning: false,
-    usedRightMouseButton: false,
     prevViewport: { x: 0, y: 0, zoom: 0 },
     mouseButton: 0,
     timerId: undefined,
     panScrollTimeout: undefined,
     isPanScrolling: false,
+    pointerDrag: null,
   };
   const bbox = domNode.getBoundingClientRect();
-  const d3ZoomInstance = zoom().scaleExtent([minZoom, maxZoom]).translateExtent(translateExtent);
+
+  /*
+   * Cache the pane extent and refresh it from a ResizeObserver. Otherwise d3-zoom falls back to its
+   * defaultExtent, which reads clientWidth/clientHeight and forces a synchronous layout while panning
+   * and pinching. The observer stays connected while zooming is paused during a user selection, so the
+   * cache stays fresh, and is disconnected in destroy().
+   */
+  let cachedExtent: CoordinateExtent = [
+    [0, 0],
+    [bbox.width, bbox.height],
+  ];
+  const extentResizeObserver =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver((entries) => {
+          const entry = entries[0];
+          // test mocks may call back without contentRect
+          if (entry?.contentRect) {
+            cachedExtent = [
+              [0, 0],
+              [entry.contentRect.width, entry.contentRect.height],
+            ];
+          }
+        })
+      : null;
+  extentResizeObserver?.observe(domNode);
+
+  const d3ZoomInstance = zoom()
+    .extent(() => cachedExtent)
+    .scaleExtent([minZoom, maxZoom])
+    .translateExtent(translateExtent);
   const d3Selection = select(domNode).call(d3ZoomInstance);
 
-  setViewportConstrained(
+  void setViewportConstrained(
     {
       x: viewport.x,
       y: viewport.y,
@@ -74,17 +117,16 @@ export function XYPanZoom({
   const d3DblClickZoomHandler = d3Selection.on('dblclick.zoom')!;
   d3ZoomInstance.wheelDelta(wheelDelta);
 
-  function setTransform(transform: ZoomTransform, options?: PanZoomTransformOptions) {
+  async function setTransform(transform: ZoomTransform, options?: PanZoomTransformOptions) {
     if (d3Selection) {
       return new Promise<boolean>((resolve) => {
-        d3ZoomInstance?.interpolate(options?.interpolate === 'linear' ? interpolate : interpolateZoom).transform(
-          getD3Transition(d3Selection, options?.duration, options?.ease, () => resolve(true)),
-          transform
-        );
+        d3ZoomInstance
+          ?.interpolate(options?.interpolate === 'linear' ? interpolate : interpolateZoom)
+          .transform(getD3Transition(d3Selection, options?.duration, options?.ease, resolve), transform);
       });
     }
 
-    return Promise.resolve(false);
+    return false;
   }
 
   // public functions
@@ -101,22 +143,22 @@ export function XYPanZoom({
     zoomOnPinch,
     zoomOnScroll,
     zoomOnDoubleClick,
+    panActivationKeyPressed = false,
     zoomActivationKeyPressed,
     lib,
     onTransformChange,
     connectionInProgress,
-    paneClickDistance,
-    selectionOnDrag,
+    paneDragThreshold,
   }: PanZoomUpdateOptions) {
     if (userSelectionActive && !zoomPanValues.isZoomingOrPanning) {
-      destroy();
+      // pause zooming during a user selection
+      d3ZoomInstance.on('zoom', null);
     }
 
     const isPanOnScroll = panOnScroll && !zoomActivationKeyPressed && !userSelectionActive;
 
-    d3ZoomInstance.clickDistance(
-      selectionOnDrag ? Infinity : !isNumeric(paneClickDistance) || paneClickDistance < 0 ? 0 : paneClickDistance
-    );
+    const dragThreshold = isNumeric(paneDragThreshold) && paneDragThreshold > 0 ? paneDragThreshold : 0;
+    d3ZoomInstance.clickDistance(dragThreshold);
 
     const wheelHandler = isPanOnScroll
       ? createPanOnScrollHandler({
@@ -139,38 +181,40 @@ export function XYPanZoom({
 
     d3Selection.on('wheel.zoom', wheelHandler, { passive: false });
 
-    if (!userSelectionActive) {
-      // pan zoom start
-      const startHandler = createPanZoomStartHandler({
-        zoomPanValues,
-        onDraggingChange,
-        onPanZoomStart,
-      });
-      d3ZoomInstance.on('start', startHandler);
+    // pan zoom start
+    const startHandler = createPanZoomStartHandler({
+      zoomPanValues,
+      paneDragThreshold: dragThreshold,
+      onDraggingChange,
+      onPanZoomStart,
+    });
+    d3ZoomInstance.on('start', startHandler);
 
-      // pan zoom
-      const panZoomHandler = createPanZoomHandler({
-        zoomPanValues,
-        panOnDrag,
-        onPaneContextMenu: !!onPaneContextMenu,
-        onPanZoom,
-        onTransformChange,
-      });
-      d3ZoomInstance.on('zoom', panZoomHandler);
+    // pan zoom
+    const panZoomHandler = createPanZoomHandler({
+      zoomPanValues,
+      d3Selection,
+      paneDragThreshold: dragThreshold,
+      onPanZoomStart,
+      onPanZoom,
+      onDraggingChange,
+      onTransformChange,
+    });
+    d3ZoomInstance.on('zoom', panZoomHandler);
 
-      // pan zoom end
-      const panZoomEndHandler = createPanZoomEndHandler({
-        zoomPanValues,
-        panOnDrag,
-        panOnScroll,
-        onPaneContextMenu,
-        onPanZoomEnd,
-        onDraggingChange,
-      });
-      d3ZoomInstance.on('end', panZoomEndHandler);
-    }
+    // pan zoom end
+    const panZoomEndHandler = createPanZoomEndHandler({
+      zoomPanValues,
+      panOnDrag,
+      panOnScroll,
+      onPaneContextMenu,
+      onPanZoomEnd,
+      onDraggingChange,
+    });
+    d3ZoomInstance.on('end', panZoomEndHandler);
 
     const filter = createFilter({
+      panActivationKeyPressed,
       zoomActivationKeyPressed,
       panOnDrag,
       zoomOnScroll,
@@ -199,6 +243,7 @@ export function XYPanZoom({
 
   function destroy() {
     d3ZoomInstance.on('zoom', null);
+    extentResizeObserver?.disconnect();
   }
 
   async function setViewportConstrained(
@@ -213,21 +258,19 @@ export function XYPanZoom({
       await setTransform(contrainedTransform);
     }
 
-    return new Promise((resolve) => resolve(contrainedTransform));
+    return contrainedTransform;
   }
 
   async function setViewport(viewport: Viewport, options?: PanZoomTransformOptions) {
     const nextTransform = viewportToTransform(viewport);
 
-    await setTransform(nextTransform, options);
-
-    return new Promise<ZoomTransform>((resolve) => resolve(nextTransform));
+    return setTransform(nextTransform, options);
   }
 
   function syncViewport(viewport: Viewport) {
     if (d3Selection) {
       const nextTransform = viewportToTransform(viewport);
-      const currentTransform = d3Selection.property('__zoom');
+      const currentTransform = d3Selection.property('__zoom') as ZoomTransform;
 
       if (
         currentTransform.k !== viewport.zoom ||
@@ -246,30 +289,28 @@ export function XYPanZoom({
     return { x: transform.x, y: transform.y, zoom: transform.k };
   }
 
-  function scaleTo(zoom: number, options?: PanZoomTransformOptions) {
+  async function scaleTo(zoom: number, options?: PanZoomTransformOptions) {
     if (d3Selection) {
       return new Promise<boolean>((resolve) => {
-        d3ZoomInstance?.interpolate(options?.interpolate === 'linear' ? interpolate : interpolateZoom).scaleTo(
-          getD3Transition(d3Selection, options?.duration, options?.ease, () => resolve(true)),
-          zoom
-        );
+        d3ZoomInstance
+          ?.interpolate(options?.interpolate === 'linear' ? interpolate : interpolateZoom)
+          .scaleTo(getD3Transition(d3Selection, options?.duration, options?.ease, resolve), zoom);
       });
     }
 
-    return Promise.resolve(false);
+    return false;
   }
 
-  function scaleBy(factor: number, options?: PanZoomTransformOptions) {
+  async function scaleBy(factor: number, options?: PanZoomTransformOptions) {
     if (d3Selection) {
       return new Promise<boolean>((resolve) => {
-        d3ZoomInstance?.interpolate(options?.interpolate === 'linear' ? interpolate : interpolateZoom).scaleBy(
-          getD3Transition(d3Selection, options?.duration, options?.ease, () => resolve(true)),
-          factor
-        );
+        d3ZoomInstance
+          ?.interpolate(options?.interpolate === 'linear' ? interpolate : interpolateZoom)
+          .scaleBy(getD3Transition(d3Selection, options?.duration, options?.ease, resolve), factor);
       });
     }
 
-    return Promise.resolve(false);
+    return false;
   }
 
   function setScaleExtent(scaleExtent: [number, number]) {
@@ -278,11 +319,6 @@ export function XYPanZoom({
 
   function setTranslateExtent(translateExtent: CoordinateExtent) {
     d3ZoomInstance?.translateExtent(translateExtent);
-  }
-
-  function setClickDistance(distance: number) {
-    const validDistance = !isNumeric(distance) || distance < 0 ? 0 : distance;
-    d3ZoomInstance?.clickDistance(validDistance);
   }
 
   return {
@@ -296,6 +332,5 @@ export function XYPanZoom({
     setScaleExtent,
     setTranslateExtent,
     syncViewport,
-    setClickDistance,
   };
 }
