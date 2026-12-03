@@ -385,6 +385,17 @@ export interface ReactFlowProps<NodeType extends Node = Node, EdgeType extends E
    */
   onlyRenderVisibleElements?: boolean;
   /**
+   * Custom predicate to determine whether an edge should be rendered when `onlyRenderVisibleElements` is enabled.
+   */
+  isEdgeVisible?: (params: {
+    edge: EdgeType;
+    sourceNode: InternalNode<NodeType>;
+    targetNode: InternalNode<NodeType>;
+    width: number;
+    height: number;
+    transform: [number, number, number];
+  }) => boolean;
+  /**
    * Controls whether all nodes should be draggable or not. Individual nodes can override this
    * setting by setting their `draggable` prop. If you want to use the mouse handlers on
    * non-draggable nodes, you need to add the `"nopan"` class to those nodes.

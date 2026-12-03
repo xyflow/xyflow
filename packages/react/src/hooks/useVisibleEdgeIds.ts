@@ -10,7 +10,10 @@ import { type EdgesStore } from '../types';
  * @param onlyRenderVisible
  * @returns array with visible edge ids
  */
-export function useVisibleEdgeIds(onlyRenderVisible: boolean): string[] {
+export function useVisibleEdgeIds(
+  onlyRenderVisible: boolean,
+  customIsEdgeVisible?: (params: { edge: any; sourceNode: any; targetNode: any; width: number; height: number; transform: [number, number, number] }) => boolean
+): string[] {
   const viewport = useViewportStore((s) => (onlyRenderVisible ? s : undefined));
   const nodes = useNodesStore((s) => (onlyRenderVisible ? s : undefined));
   const edgeIds = useEdgesStore(
@@ -29,13 +32,22 @@ export function useVisibleEdgeIds(onlyRenderVisible: boolean): string[] {
           if (
             sourceNode &&
             targetNode &&
-            isEdgeVisible({
-              sourceNode,
-              targetNode,
-              width: viewport!.width,
-              height: viewport!.height,
-              transform: viewport!.transform,
-            })
+            (customIsEdgeVisible
+              ? customIsEdgeVisible({
+                  edge,
+                  sourceNode,
+                  targetNode,
+                  width: viewport!.width,
+                  height: viewport!.height,
+                  transform: viewport!.transform,
+                })
+              : isEdgeVisible({
+                  sourceNode,
+                  targetNode,
+                  width: viewport!.width,
+                  height: viewport!.height,
+                  transform: viewport!.transform,
+                }))
           ) {
             visibleEdgeIds.push(edge.id);
           }
