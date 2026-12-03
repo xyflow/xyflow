@@ -14,6 +14,7 @@ import {
   getConnectedEdges as getConnectedEdgesBase,
   getConnectionsFromLookup,
   getElementsToRemove,
+  getNodesBounds as getNodesBoundsSystem,
   getOverlappingArea,
   getSelectionChanges,
   handleExpandParent,
@@ -602,6 +603,10 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
     return [nodeRect, node, isRectObj];
   };
 
+  const getNodesBounds: Actions<NodeType>['getNodesBounds'] = (nodes) => {
+    return getNodesBoundsSystem(nodes, { nodeLookup: systemNodeLookup, nodeOrigin: toRaw(state.nodeOrigin) });
+  };
+
   const getIntersectingNodes: Actions<NodeType>['getIntersectingNodes'] = (
     nodeOrRect,
     partially = true,
@@ -750,6 +755,7 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
     cancelConnection,
     setInteractive,
     setState,
+    getNodesBounds,
     getIntersectingNodes,
     getConnectedEdges,
     getNodeConnections,
