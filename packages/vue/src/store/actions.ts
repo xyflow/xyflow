@@ -604,7 +604,8 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
   };
 
   const getNodesBounds: Actions<NodeType>['getNodesBounds'] = (nodes) => {
-    return getNodesBoundsSystem(nodes, { nodeLookup: systemNodeLookup, nodeOrigin: toRaw(state.nodeOrigin) });
+    // the reactive lookup, not the system one, so a computed calling this re-runs when a node moves
+    return getNodesBoundsSystem(nodes, { nodeLookup, nodeOrigin: toRaw(state.nodeOrigin) });
   };
 
   const getIntersectingNodes: Actions<NodeType>['getIntersectingNodes'] = (
