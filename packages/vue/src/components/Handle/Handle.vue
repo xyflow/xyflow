@@ -40,6 +40,7 @@ const connectedEdges = computed(() => (internalNode.value ? getConnectedEdges([i
 
 const instance = getCurrentInstance();
 let prevConnections: Map<string, NodeConnection> | null = null;
+let pointerDownPos: { x: number; y: number } | null = null;
 
 const { handlePointerDown, handleClick } = useHandle({
   nodeId,
@@ -94,11 +95,12 @@ const connectionClasses = computed<Record<string, boolean>>((prev) => {
     ? fromHandle?.type !== handleType
     : nodeId !== fromHandle?.nodeId || handleId !== fromHandle?.id;
   const connectingto = connectionSignals.toKey.value === selfKey.value;
+  const isClickConnectSource
+    = clickFromHandle?.nodeId === nodeId && clickFromHandle?.id === handleId && clickFromHandle?.type === handleType;
 
   const next = {
     connectable,
-    connecting:
-      clickFromHandle?.nodeId === nodeId && clickFromHandle?.id === handleId && clickFromHandle?.type === handleType,
+    connecting: isClickConnectSource,
     connectablestart: isConnectableStart,
     connectableend: isConnectableEnd,
     connectingfrom: fromHandle?.nodeId === nodeId && fromHandle?.id === handleId && fromHandle?.type === handleType,
@@ -107,7 +109,7 @@ const connectionClasses = computed<Record<string, boolean>>((prev) => {
     connectionindicator:
       connectable
       && (!connectionInProcess || isPossibleEndHandle)
-      && ((connectionInProcess || clickConnectionInProcess) ? isConnectableEnd : isConnectableStart),
+      && ((connectionInProcess || clickConnectionInProcess) ? isConnectableEnd || isClickConnectSource : isConnectableStart),
   };
 
   // reuse the previous object when nothing changed so the class binding doesn't re-render (Vue gates on ref identity)
@@ -165,11 +167,27 @@ function onPointerDown(event: MouseEvent | TouchEvent) {
   const isMouseTriggered = isMouseEvent(event);
 
   if (isHandleConnectable.value && isConnectableStart && ((isMouseTriggered && event.button === 0) || !isMouseTriggered)) {
+    pointerDownPos = isMouseTriggered
+      ? { x: event.clientX, y: event.clientY }
+      : { x: event.touches[0].clientX, y: event.touches[0].clientY };
+
     handlePointerDown(event);
   }
 }
 
 function onClick(event: MouseEvent) {
+  // a click that ends a connection drag shouldn't start a click connection
+  if (pointerDownPos) {
+    const dx = event.clientX - pointerDownPos.x;
+    const dy = event.clientY - pointerDownPos.y;
+    const threshold = store.connectionDragThreshold;
+    pointerDownPos = null;
+
+    if (dx * dx + dy * dy > threshold * threshold) {
+      return;
+    }
+  }
+
   if (!nodeId || (!store.connectionClickStartHandle && !isConnectableStart)) {
     return;
   }
