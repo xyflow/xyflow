@@ -75,6 +75,42 @@ function assertRoundedPath(path, radius) {
   return bends;
 }
 
+// checks that p lies on the orthogonal segment from a to b
+const isOnSegment = (a, b, p) =>
+  (a.x === b.x && p.x === a.x && Math.min(a.y, b.y) <= p.y && p.y <= Math.max(a.y, b.y)) ||
+  (a.y === b.y && p.y === a.y && Math.min(a.x, b.x) <= p.x && p.x <= Math.max(a.x, b.x));
+
+// For an aligned same-side detour the path must leave the baseline before either handle, never visit
+// the opposite handle early, and never overlap itself along the baseline axis.
+function assertDetour(path, position, { sourceX, sourceY, targetX, targetY }) {
+  const horizontal = position === Position.Left || position === Position.Right;
+  const endpoints = parsePath(path)
+    .filter(({ type }) => type !== 'M')
+    .map(({ type, values }) => (type === 'L' ? { x: values[0], y: values[1] } : { x: values[2], y: values[3] }));
+
+  const baseline = [];
+  let current = { x: sourceX, y: sourceY };
+  for (const [index, point] of endpoints.entries()) {
+    if (index !== 0) {
+      assert.ok(!isOnSegment(current, point, { x: sourceX, y: sourceY }), `Path revisits the source in: ${path}`);
+    }
+    if (index !== endpoints.length - 1) {
+      assert.ok(!isOnSegment(current, point, { x: targetX, y: targetY }), `Path hits the target early in: ${path}`);
+    }
+    if (horizontal ? current.y === sourceY && point.y === sourceY : current.x === sourceX && point.x === sourceX) {
+      const a = horizontal ? current.x : current.y;
+      const b = horizontal ? point.x : point.y;
+      baseline.push([Math.min(a, b), Math.max(a, b)]);
+    }
+    current = point;
+  }
+
+  baseline.sort((a, b) => a[0] - b[0]);
+  for (let i = 1; i < baseline.length; i++) {
+    assert.ok(baseline[i][0] >= baseline[i - 1][1] - EPSILON, `Baseline segments overlap in: ${path}`);
+  }
+}
+
 function params(position, distance, perpendicular = false) {
   const horizontal = position === Position.Left || position === Position.Right;
   return {
@@ -110,6 +146,38 @@ for (const position of Object.values(Position)) {
     test(`preserves rounding for perpendicular alignment of ${position}/${position} handles (${distance})`, () => {
       const [path] = getSmoothStepPath(params(position, distance, true));
       assert.equal(assertRoundedPath(path, BORDER_RADIUS), 2);
+    });
+  }
+
+  // A detour whose endpoints are closer than the offset must not route its inner corner onto or past
+  // the opposite handle, and the outgoing and returning baseline segments must not overlap.
+  for (const distance of [-10, -1, -0.5, -0.25, 0.25, 0.5, 1, 10]) {
+    test(`routes aligned ${position}/${position} handles separated by ${distance} around the detour`, () => {
+      const options = params(position, distance);
+      const [path] = getSmoothStepPath(options);
+      assert.equal(assertRoundedPath(path, BORDER_RADIUS), 4);
+      assertDetour(path, position, options);
+    });
+  }
+
+  // Sub-pixel offsets used to produce a negative gapOffset: the inner corner collapsed into a sharp
+  // hairpin or reversed the detour and overlapped the baseline.
+  for (const [offset, distance] of [
+    [0.5, 0.5],
+    [0.5, -0.5],
+    [0.75, 0.25],
+    [0.75, -0.25],
+    [0.9, 0.1],
+    [0.9, -0.1],
+    [0.5, 0.25],
+    [0.8, 0.5],
+    [0.2, 0.2],
+  ]) {
+    test(`routes aligned ${position}/${position} handles at offset ${offset} separated by ${distance}`, () => {
+      const options = { ...params(position, distance), offset };
+      const [path] = getSmoothStepPath(options);
+      assert.equal(assertRoundedPath(path, BORDER_RADIUS), 4);
+      assertDetour(path, position, options);
     });
   }
 

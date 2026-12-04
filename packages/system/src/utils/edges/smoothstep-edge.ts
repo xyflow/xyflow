@@ -174,6 +174,19 @@ function getPoints({
       // rounded. To keep the path orthogonal we route a small perpendicular detour instead
       const dirAccessorOpposite = dirAccessor === 'x' ? 'y' : 'x';
       if (diff > 0 && offset > 0 && sourceGapped[dirAccessorOpposite] === targetGapped[dirAccessorOpposite]) {
+        // when the handles are closer together than the offset, the regular gapOffset would push the
+        // detour's inner corner onto or past the opposite handle and make the path overlap itself.
+        // Gapping the inner handle to the midpoint between source and target keeps the corner inside
+        // the detour for every positive diff and offset
+        if (diff <= offset) {
+          const midpoint = (source[dirAccessor] + target[dirAccessor]) / 2;
+          if (sourceDir[dirAccessor] === currDir) {
+            sourceGapOffset[dirAccessor] = midpoint - sourceGapped[dirAccessor];
+          } else {
+            targetGapOffset[dirAccessor] = midpoint - targetGapped[dirAccessor];
+          }
+        }
+
         const detourDir = dirAccessor === 'x' ? -sourceDir.x : sourceDir.y;
         const detour = sourceGapped[dirAccessorOpposite] + detourDir * offset;
 
