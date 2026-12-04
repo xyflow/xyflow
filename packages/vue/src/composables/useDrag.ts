@@ -64,6 +64,7 @@ export function useDrag(params: UseDragParams) {
     // two writes land in separate flushes and the node/edge tree is patched twice in the same frame. Coalesce
     // to one commit per animation frame; `flushPending` keeps the drag-end position exact.
     let pendingItems: NodeDragItem[] | null = null;
+    let syncPendingPositions: (() => void) | undefined;
     let pendingDragging = false;
     let pendingFrame = 0;
 
@@ -81,6 +82,8 @@ export function useDrag(params: UseDragParams) {
       const isDragging = pendingDragging;
       pendingItems = null;
       updateNodePositions(items, true, isDragging);
+      syncPendingPositions?.();
+      syncPendingPositions = undefined;
     }
 
     const instance = XYDrag({
@@ -133,6 +136,16 @@ export function useDrag(params: UseDragParams) {
             });
           }
           pendingItems = items;
+          // Expansion adjusts parent-relative positions. Keep XYDrag's release
+          // snapshot in sync after the coalesced store update has applied them.
+          syncPendingPositions = () => {
+            for (const item of items) {
+              const dragItem = dragItems.get(item.id);
+              if (dragItem) {
+                dragItem.position = item.position;
+              }
+            }
+          };
           pendingDragging = isDragging ?? false;
 
           if (!pendingFrame) {

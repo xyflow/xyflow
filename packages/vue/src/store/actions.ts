@@ -108,9 +108,6 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
         change.position = node.position;
 
         if (expandParentId) {
-          // pin the child's relative position to >= 0; the parent grows to contain it instead
-          change.position = { x: Math.max(0, change.position.x), y: Math.max(0, change.position.y) };
-
           parentExpandChildren.push({
             id: node.id,
             parentId: expandParentId,
@@ -127,7 +124,19 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
     }
 
     if (parentExpandChildren.length > 0) {
-      changes.add(handleExpandParent(parentExpandChildren, systemNodeLookup, systemParentLookup, toRaw(state.nodeOrigin)));
+      const expansionChanges = handleExpandParent(parentExpandChildren, systemNodeLookup, systemParentLookup, toRaw(state.nodeOrigin));
+      for (const change of expansionChanges) {
+        const dragItem = dragItems.find(item => item.id === change.id);
+        if (dragItem && change.type === 'position' && change.position) {
+          dragItem.position = change.position;
+          const dragChange = changes.getForNode(change.id).find(item => item.type === 'position');
+          if (dragChange?.type === 'position') {
+            dragChange.position = change.position;
+            continue;
+          }
+        }
+        changes.add(change);
+      }
     }
 
     if (!changes.isEmpty()) {
