@@ -4,7 +4,7 @@ import { FRAMEWORK } from './constants';
 type Bounds = { x: number; y: number; width: number; height: number };
 
 async function bounds(page: Page, id: string): Promise<Bounds> {
-  const result = await page.locator(`.react-flow__node[data-id="${id}"]`).boundingBox();
+  const result = await page.locator(`.${FRAMEWORK}-flow__node[data-id="${id}"]`).boundingBox();
   expect(result).not.toBeNull();
   return result!;
 }
@@ -17,15 +17,52 @@ function expectEnclosure(parent: Bounds, child: Bounds) {
 }
 
 test.describe('Nested parent expansion', () => {
-  test.skip(FRAMEWORK !== 'react', 'React drag snapshots and expandParent');
+  test.skip(FRAMEWORK !== 'react' && FRAMEWORK !== 'vue', 'Frameworks using handleExpandParent');
   test.use({ viewport: { width: 1400, height: 1100 } });
+
+  test.afterEach(async ({ page }) => {
+    const events = page.locator('#expansion-events');
+    await expect(events).toHaveAttribute('aria-label', '');
+    expect(Number(await events.getAttribute('title'))).toBeGreaterThan(0);
+  });
+
+  for (const axis of ['x', 'y'] as const) {
+    test(`keeps the opposite edge fixed during fractional ${axis} expansion`, async ({ page }) => {
+      await page.goto('/tests/generic/nodes/expand-parent-fractional');
+      await expect(page.locator(`.${FRAMEWORK}-flow__node[data-id="child"]`)).toBeVisible();
+      const parent = await bounds(page, 'parent');
+      const outer = await bounds(page, 'outer');
+      const sibling = await bounds(page, 'sibling');
+      const child = await bounds(page, 'child');
+      const x = child.x + child.width / 2;
+      const y = child.y + child.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - (axis === 'x' ? 160 : 0), y - (axis === 'y' ? 160 : 0), { steps: 160 });
+      const dragged = await bounds(page, 'child');
+      await page.mouse.up();
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await expect.poll(() => bounds(page, 'child')).toEqual(dragged);
+      const size = axis === 'x' ? 'width' : 'height';
+      for (const [id, initial] of [
+        ['parent', parent],
+        ['outer', outer],
+      ] as const) {
+        const expanded = await bounds(page, id);
+        expect(expanded[axis] + expanded[size]).toBeCloseTo(initial[axis] + initial[size], 1);
+      }
+      expect(await bounds(page, 'sibling')).toEqual(sibling);
+      expectEnclosure(await bounds(page, 'parent'), dragged);
+      expectEnclosure(await bounds(page, 'outer'), await bounds(page, 'parent'));
+    });
+  }
 
   for (const direction of [1, -1]) {
     test(`keeps nested origins and siblings stable during ${direction > 0 ? 'southeast' : 'northwest'} expansion`, async ({
       page,
     }) => {
       await page.goto('/tests/generic/nodes/expand-parent');
-      await expect(page.locator('.react-flow__node[data-id="child"]')).toBeVisible();
+      await expect(page.locator(`.${FRAMEWORK}-flow__node[data-id="child"]`)).toBeVisible();
       const sibling = await bounds(page, 'sibling');
       const initial = await bounds(page, 'child');
       const x = initial.x + initial.width / 2;

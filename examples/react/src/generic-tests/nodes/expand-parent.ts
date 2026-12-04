@@ -1,5 +1,8 @@
+import ExpansionObserver from './components/ExpansionObserver';
+
 export default {
   flowProps: {
+    nodeTypes: { ExpansionObserver },
     nodes: [
       {
         id: 'outer',
@@ -21,6 +24,7 @@ export default {
       },
       {
         id: 'child',
+        type: 'ExpansionObserver',
         parentId: 'parent',
         position: { x: 48, y: 72 },
         origin: [0.2, 0.8],

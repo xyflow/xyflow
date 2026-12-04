@@ -256,9 +256,14 @@ const createStore = (options: Parameters<typeof getInitialState>[0]) => {
             const dragItem = nodeDragItems.get(change.id);
             if (dragItem && change.type === 'position' && change.position) {
               dragItem.position = change.position;
+              const dragChange = changes.find((item) => item.id === change.id && item.type === 'position');
+              if (dragChange?.type === 'position') {
+                dragChange.position = change.position;
+                continue;
+              }
             }
+            changes.push(change);
           }
-          changes.push(...parentExpandChanges);
         }
 
         for (const middleware of onNodesChangeMiddlewareMap.values()) {

@@ -443,6 +443,7 @@ export function handleExpandParent(
   // Keep absolute bounds until every opted-in ancestor has its final rectangle.
   const rectangles = new Map(children.map((child) => [child.id, child.rect]));
   const expanded = new Set<string>();
+  const dragged = new Set(children.map((child) => child.id));
   const pending = [...children];
 
   for (let index = 0; index < pending.length; index++) {
@@ -464,8 +465,20 @@ export function handleExpandParent(
     }
 
     // Round outward so a subsequent integer DOM measurement cannot shrink the bounds.
-    rect.width = Math.ceil(rect.width);
-    rect.height = Math.ceil(rect.height);
+    const right = rect.x + rect.width;
+    const bottom = rect.y + rect.height;
+    // Origin conversion can put an integer edge a few floating-point steps away.
+    // Do not turn that rounding error into another pixel of growth on each frame.
+    const epsilon =
+      4 * Number.EPSILON * Math.max(1, Math.abs(rect.x), Math.abs(rect.y), Math.abs(right), Math.abs(bottom));
+    if (rect.x < previous.x) {
+      rect.x = Math.floor(rect.x + epsilon);
+    }
+    if (rect.y < previous.y) {
+      rect.y = Math.floor(rect.y + epsilon);
+    }
+    rect.width = Math.max(previous.width, Math.ceil(right - rect.x - epsilon));
+    rect.height = Math.max(previous.height, Math.ceil(bottom - rect.y - epsilon));
     rectangles.set(parent.id, rect);
     expanded.add(parent.id);
     if (parent.expandParent && parent.parentId) {
@@ -473,9 +486,15 @@ export function handleExpandParent(
     }
   }
 
-  const affected = new Set(rectangles.keys());
+  const affected = new Set(expanded);
+  const shifted = new Set<string>();
   for (const id of expanded) {
-    parentLookup.get(id)?.forEach((child) => affected.add(child.id));
+    const previous = nodeToRect(nodeLookup.get(id)!);
+    const rect = rectangles.get(id)!;
+    if (rect.x !== previous.x || rect.y !== previous.y) {
+      shifted.add(id);
+      parentLookup.get(id)?.forEach((child) => affected.add(child.id));
+    }
   }
 
   // Resolve relative coordinates once, including compensation for stationary siblings.
@@ -488,12 +507,19 @@ export function handleExpandParent(
     const parent = node.parentId ? nodeLookup.get(node.parentId) : undefined;
     const parentRect = parent ? (rectangles.get(parent.id) ?? nodeToRect(parent)) : { x: 0, y: 0 };
     const origin = node.origin ?? nodeOrigin;
-    changes.push(
-      positionChange(id, {
-        x: rect.x - parentRect.x + rect.width * origin[0],
-        y: rect.y - parentRect.y + rect.height * origin[1],
-      })
-    );
+    const position = {
+      x: rect.x - parentRect.x + rect.width * origin[0],
+      y: rect.y - parentRect.y + rect.height * origin[1],
+    };
+    // A dragged child may end at its old relative position after its parent moves.
+    // Its caller still needs the compensation for the pending drag position.
+    if (
+      position.x !== node.position.x ||
+      position.y !== node.position.y ||
+      (dragged.has(id) && node.parentId && shifted.has(node.parentId))
+    ) {
+      changes.push(positionChange(id, position));
+    }
     if (expanded.has(id)) {
       changes.push({
         id,

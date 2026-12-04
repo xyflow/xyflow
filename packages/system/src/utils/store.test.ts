@@ -41,7 +41,7 @@ function setup(origin: NodeOrigin, expand = true) {
     nodes = new NodeChangeset(changes).applyTo(nodes);
     adopt();
   };
-  return { rect, move };
+  return { rect, move, lookup, parents };
 }
 
 function encloses(parent: Rect, child: Rect) {
@@ -90,5 +90,66 @@ describe('handleExpandParent', () => {
     move(target);
     encloses(rect('parent'), target);
     expect(rect('outer')).toEqual(outer);
+  });
+});
+
+describe('expansion change precision', () => {
+  for (const origin of [
+    [0, 0],
+    [0.5, 0.5],
+    [0.2, 0.8],
+  ] as NodeOrigin[]) {
+    for (const axis of ['x', 'y'] as const) {
+      it(`keeps the opposite ${axis} edge fixed through fractional nested expansion (${origin.join(',')})`, () => {
+        const { rect, move } = setup(origin);
+        const size = axis === 'x' ? 'width' : 'height';
+        const initialParent = rect('parent');
+        const initialOuter = rect('outer');
+        const sibling = rect('inner-sibling');
+        for (let step = 1; step <= 100; step++) {
+          const target = { x: 90, y: 90, width: 40, height: 40 };
+          target[axis] -= step / 10;
+          move(target);
+          expect(rect('parent')[axis] + rect('parent')[size]).toBeCloseTo(initialParent[axis] + initialParent[size], 8);
+          expect(rect('outer')[axis] + rect('outer')[size]).toBeCloseTo(initialOuter[axis] + initialOuter[size], 8);
+          expect(rect('child')[axis]).toBeCloseTo(target[axis], 8);
+          expect(rect('inner-sibling').x).toBeCloseTo(sibling.x, 8);
+          expect(rect('inner-sibling').y).toBeCloseTo(sibling.y, 8);
+        }
+      });
+    }
+  }
+
+  it('does not emit position changes for a child inside its parent', () => {
+    const { lookup, parents } = setup([0, 0]);
+    expect(
+      handleExpandParent(
+        [{ id: 'child', parentId: 'parent', rect: { x: 200, y: 200, width: 50, height: 50 } }],
+        lookup,
+        parents
+      )
+    ).toEqual([]);
+  });
+
+  it('does not reposition a child when its parent is missing', () => {
+    const { lookup, parents } = setup([0, 0]);
+    expect(
+      handleExpandParent(
+        [{ id: 'child', parentId: 'missing', rect: { x: 200, y: 200, width: 40, height: 40 } }],
+        lookup,
+        parents
+      )
+    ).toEqual([]);
+  });
+
+  it('emits only dimensions when southeast expansion does not move any origins', () => {
+    const { lookup, parents } = setup([0, 0], false);
+    expect(
+      handleExpandParent(
+        [{ id: 'child', parentId: 'parent', rect: { x: 300, y: 300, width: 40, height: 40 } }],
+        lookup,
+        parents
+      )
+    ).toEqual([{ id: 'parent', type: 'dimensions', setAttributes: true, dimensions: { width: 190, height: 190 } }]);
   });
 });
