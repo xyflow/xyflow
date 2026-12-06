@@ -485,7 +485,7 @@ export function handleExpandParent(
         );
 
         /*
-         * We move all child nodes in the oppsite direction
+         * We move all child nodes in the opposite direction
          * so the x,y changes of the parent do not move the children
          */
         parentLookup.get(parentId)?.forEach((childNode) => {
