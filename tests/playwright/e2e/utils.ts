@@ -34,3 +34,24 @@ export function expectToBeWithin(actual: number, expected: number, tolerance = 1
     `expected ${actual} to be within ${tolerance} of ${expected}`
   ).toBeLessThanOrEqual(tolerance);
 }
+
+/**
+ * Asserts that `getValue` keeps returning `expected` for `duration` ms.
+ * Use it for things that must not happen, a single check after a sleep would miss a late change.
+ */
+export async function expectToStay<T>(getValue: () => Promise<T>, expected: T, duration = 500) {
+  const deadline = Date.now() + duration;
+  let value: unknown;
+  do {
+    value = await getValue();
+    expect(value).toEqual(expected);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  } while (Date.now() < deadline);
+  value = await getValue();
+  expect(value).toEqual(expected);
+}
+
+/** Checks the class directly, so it can be used with `expectToStay` */
+export async function isSelected(locator: Locator) {
+  return /\bselected\b/.test((await locator.getAttribute('class')) ?? '');
+}

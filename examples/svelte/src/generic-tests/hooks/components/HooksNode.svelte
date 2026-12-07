@@ -6,14 +6,14 @@
 		useNodesInitialized,
 		useSvelteFlow,
 		useViewport,
-		type NodeProps,
-		type Viewport
+		type NodeProps
 	} from '@xyflow/svelte';
+
+	import { formatViewport, viewportEvents } from './viewport-events.svelte';
 
 	let {}: NodeProps = $props();
 
 	const round = (value: number) => Math.round(value * 100) / 100;
-	const formatViewport = ({ x, y, zoom }: Viewport) => [x, y, zoom].map(round).join(',');
 
 	// Renders the results of the hooks, so that the Playwright tests can read them
 	const nodes = useNodes();
@@ -48,6 +48,8 @@
 	<output data-testid="hook-edges">{edges.current.map((edge) => edge.id).join(',')}</output>
 	<output data-testid="hook-nodes-initialized">{initializedHistory.join(',')}</output>
 	<output data-testid="hook-viewport">{formatViewport(viewport.current)}</output>
+	<output data-testid="hook-viewport-events">{viewportEvents.events.join(';')}</output>
+	<output data-testid="hook-viewport-changes">{viewportEvents.changes}</output>
 	<button onclick={() => addNodes({ id: 'c', data: { label: 'c' }, position: { x: 500, y: 200 } })}>
 		Add node
 	</button>

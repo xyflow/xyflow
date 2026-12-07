@@ -96,9 +96,8 @@ test.describe('Hooks', () => {
     });
   });
 
+  // React uses useOnViewportChange, Svelte the onmovestart/onmove/onmoveend props and Vue onMoveStart/onMove/onMoveEnd
   test.describe('viewport change events', () => {
-    test.skip(FRAMEWORK === 'svelte', 'Svelte Flow has no useOnViewportChange hook');
-
     test('fire start, change and end when the pane is dragged', async ({ page }) => {
       await dragPane(page, { x: 100, y: 50 });
 

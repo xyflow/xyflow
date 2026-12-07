@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import { FRAMEWORK } from './constants';
-import { getTransform } from './utils';
+import { expectToStay, getTransform, isSelected } from './utils';
 
 const PANE = `.${FRAMEWORK}-flow__pane`;
 const VIEWPORT = `.${FRAMEWORK}-flow__viewport`;
@@ -46,8 +46,7 @@ for (const { example, enabled } of [
       if (enabled) {
         await expect(node).toHaveClass(/selected/);
       } else {
-        await page.waitForTimeout(100);
-        await expect(node).not.toHaveClass(/selected/);
+        await expectToStay(() => isSelected(node), false);
       }
     });
 
@@ -60,8 +59,7 @@ for (const { example, enabled } of [
       if (enabled) {
         await expect(edge).toHaveClass(/selected/);
       } else {
-        await page.waitForTimeout(100);
-        await expect(edge).not.toHaveClass(/selected/);
+        await expectToStay(() => isSelected(edge), false);
       }
     });
 
@@ -102,8 +100,7 @@ for (const { example, enabled } of [
       if (enabled) {
         await expect.poll(() => getScale(page)).toBeGreaterThan(1);
       } else {
-        await page.waitForTimeout(100);
-        expect(await getScale(page)).toBe(1);
+        await expectToStay(() => getScale(page), 1);
       }
     });
 
@@ -114,8 +111,7 @@ for (const { example, enabled } of [
       if (enabled) {
         await expect.poll(() => getScale(page)).toBeGreaterThan(1);
       } else {
-        await page.waitForTimeout(500);
-        expect(await getScale(page)).toBe(1);
+        await expectToStay(() => getScale(page), 1);
       }
     });
   });

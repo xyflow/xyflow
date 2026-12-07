@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import { FRAMEWORK } from './constants';
-import { getTransform } from './utils';
+import { expectToStay, getTransform, isSelected } from './utils';
 
 const PANE = `.${FRAMEWORK}-flow__pane`;
 const VIEWPORT = `.${FRAMEWORK}-flow__viewport`;
@@ -82,8 +82,7 @@ test.describe('Controls', () => {
     // locked: nodes can't be selected or dragged
     await interactive.click();
     await clickNode(page, node);
-    await page.waitForTimeout(100);
-    await expect(node).not.toHaveClass(/selected/);
+    await expectToStay(() => isSelected(node), false);
 
     await dragNode(page, node, { x: 100, y: 100 });
     expect(await getNodePosition(node)).toBe(positionBefore);

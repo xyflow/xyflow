@@ -95,7 +95,7 @@ Run `pnpm build` once and then you can use `pnpm dev` for local development.
 End-to-end tests are written with [Playwright](https://playwright.dev) and live in [`tests/playwright`](/tests/playwright). Unit tests for the shared core are written with [Vitest](https://vitest.dev) and live next to the source in [`packages/system`](/packages/system).
 
 ```sh
-pnpm test # unit tests
+pnpm test # unit tests and package checks of all packages
 pnpm test:react # end-to-end tests for React Flow
 ```
 

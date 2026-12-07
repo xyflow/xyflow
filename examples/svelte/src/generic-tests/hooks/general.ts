@@ -1,4 +1,5 @@
 import HooksNode from './components/HooksNode.svelte';
+import { onmovestart, onmove, onmoveend } from './components/viewport-events.svelte';
 
 export default {
 	flowProps: {
@@ -6,6 +7,9 @@ export default {
 		initialViewport: { x: 0, y: 0, zoom: 1 },
 		// start dragging immediately, so a dragged node moves by exactly the pointer movement
 		nodeDragThreshold: 0,
+		onmovestart,
+		onmove,
+		onmoveend,
 		nodes: [
 			{
 				id: 'probe',

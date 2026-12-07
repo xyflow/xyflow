@@ -75,7 +75,10 @@ export default {
 } satisfies FlowConfig;
 ```
 
-:warning: The directory and filename you choose will determine the route of the test case. Here it will reachable under `http://localhost:3000/tests/generic/newDirectory/newTest`. (3000 is the port of the react examples, svelte uses 5173 and vue uses 3001)
+:warning: The directory and filename you choose will determine the route of the test case. Here it will be reachable under `http://localhost:3000/tests/generic/newDirectory/newTest`. (3000 is the port of the react examples, svelte uses 5173 and vue uses 3001)
+
+### React-only test pages
+Some React behavior can't be expressed with a `FlowConfig`, for example remounting `<ReactFlow />` or using multiple providers. These pages live in `/examples/react/src/react-tests/pages` and are reachable under `http://localhost:3000/tests/react/{fileName}`. The matching tests are in `/tests/playwright/e2e/react-wiring.spec.ts`.
 
 ### Create new E2E test case
 Now you can start writing your new test case under `/tests/playwright/e2e`
