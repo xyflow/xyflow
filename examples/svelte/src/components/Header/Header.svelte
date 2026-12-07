@@ -23,6 +23,7 @@
 		'node-resizer',
 		'overview',
 		'setnodes-batching',
+		'shadow-dom',
 		'stress',
 		'subflows',
 		'two-way-viewport',
