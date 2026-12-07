@@ -432,7 +432,9 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
     .on('end', (event: UseDragEvent) => {
       // when released outside of the node, the browser dispatches the click to a common ancestor (e.g. the pane)
       // use the event path because the window listener sees the shadow host as the target
-      const releasedOutside = !domNode || !event.sourceEvent.composedPath().includes(domNode);
+      const target = event.sourceEvent.target as globalThis.Node | null;
+      const releasedOutside =
+        !domNode || !(event.sourceEvent.composedPath?.().includes(domNode) ?? domNode.contains(target));
 
       if (releasedOutside || nodePositionsChanged) {
         preventNextClick(event.sourceEvent);
