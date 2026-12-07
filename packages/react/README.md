@@ -25,7 +25,7 @@ A highly customizable React component for building interactive graphs and node-b
 - **Fast rendering:** Only nodes that have changed are re-rendered
 - **Hooks and Utils:** [Hooks](https://reactflow.dev/api-reference/hooks) for handling nodes, edges and the viewport and graph [helper functions](https://reactflow.dev/api-reference/utils)
 - **Plugin Components:** [Background](https://reactflow.dev/api-reference/components/background), [MiniMap](https://reactflow.dev/api-reference/components/minimap) and [Controls](https://reactflow.dev/api-reference/components/controls)
-- **Reliable**: Written in [Typescript](https://www.typescriptlang.org/) and tested with [cypress](https://www.cypress.io/)
+- **Reliable**: Written in [Typescript](https://www.typescriptlang.org/) and tested with [Playwright](https://www.playwright.dev)
 
 ## Commercial Usage
 
@@ -92,10 +92,11 @@ Run `pnpm build` once and then you can use `pnpm dev` for local development.
 
 ## Testing
 
-Testing is done with cypress. You can find the tests in the [`examples/vite-app/cypress`](/examples/vite-app/cypress/) folder. In order to run the tests do:
+End-to-end tests are written with [Playwright](https://playwright.dev) and live in [`tests/playwright`](/tests/playwright). Unit tests for the shared core are written with [Vitest](https://vitest.dev) and live next to the source in [`packages/system`](/packages/system).
 
 ```sh
-pnpm test
+pnpm test # unit tests
+pnpm test:react # end-to-end tests for React Flow
 ```
 
 ## xyflow Team

@@ -7,12 +7,7 @@
     "dev": "vite --port 3000 --open --host",
     "serve": "vite serve --port 3000",
     "build": "vite build",
-    "preview": "vite preview",
-    "test:dev": "cypress open",
-    "test": "pnpm test-component && pnpm test-e2e",
-    "test-component": "cypress run --component",
-    "test-e2e-cypress": "cypress run --e2e --headless",
-    "test-e2e": "start-server-and-test 'pnpm serve' http-get://localhost:3000 'pnpm test-e2e-cypress'"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.14.0",
@@ -29,14 +24,10 @@
     "zustand": "^4.5.7"
   },
   "devDependencies": {
-    "@cypress/skip-test": "^2.6.1",
     "@types/dagre": "^0.7.54",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "6.0.1",
-    "cypress": "13.6.6",
-    "cypress-real-events": "1.12.0",
-    "start-server-and-test": "^2.1.5",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

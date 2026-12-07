@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-const MATCH_ALL_NUMBERS = /[\d\.]+/g;
+const MATCH_ALL_NUMBERS = /-?[\d\.]+/g;
 
 // Type "Locator" not exported...
 export async function getTransform(element) {
