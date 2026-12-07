@@ -34,30 +34,15 @@ export function useResizeHandler(domNode: MutableRefObject<HTMLDivElement | null
     };
 
     if (domNode.current) {
-      let frameId: number | null = null;
       updateDimensions();
       window.addEventListener('resize', updateDimensions);
 
-      const resizeObserver = new ResizeObserver(() => {
-        if (frameId === null) {
-          frameId = requestAnimationFrame(() => {
-            frameId = null;
-            updateDimensions();
-          });
-        }
-      });
+      const resizeObserver = new ResizeObserver(() => updateDimensions());
       resizeObserver.observe(domNode.current);
 
       return () => {
         window.removeEventListener('resize', updateDimensions);
-
-        if (frameId !== null) {
-          cancelAnimationFrame(frameId);
-        }
-
-        if (resizeObserver && domNode.current) {
-          resizeObserver.unobserve(domNode.current);
-        }
+        resizeObserver.disconnect();
       };
     }
   }, []);

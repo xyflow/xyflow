@@ -2,4 +2,4 @@
 '@xyflow/react': patch
 ---
 
-Prevent `ResizeObserver` loop warnings when node or pane dimensions change.
+Skip re-renders when the flow container is resized to the same dimensions.
