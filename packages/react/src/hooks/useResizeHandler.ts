@@ -1,7 +1,7 @@
 import { useEffect, type MutableRefObject } from 'react';
 import { errorMessages, getDimensions } from '@xyflow/system';
 
-import { useStoreApi } from '../hooks/useStore';
+import { useReactFlowStoreApi } from './useReactFlowStore';
 
 /**
  * Hook for handling resize events.
@@ -9,7 +9,7 @@ import { useStoreApi } from '../hooks/useStore';
  * @internal
  */
 export function useResizeHandler(domNode: MutableRefObject<HTMLDivElement | null>): void {
-  const store = useStoreApi();
+  const { optionsStore, viewportStore } = useReactFlowStoreApi();
 
   useEffect(() => {
     const updateDimensions = () => {
@@ -19,18 +19,18 @@ export function useResizeHandler(domNode: MutableRefObject<HTMLDivElement | null
       const size = getDimensions(domNode.current);
 
       if (size.height === 0 || size.width === 0) {
-        store.getState().onError?.('004', errorMessages['error004']());
+        optionsStore.getState().onError?.('004', errorMessages['error004']());
       }
 
       const nextWidth = size.width || 500;
       const nextHeight = size.height || 500;
-      const { width, height } = store.getState();
+      const { width, height } = viewportStore.getState();
 
       if (nextWidth === width && nextHeight === height) {
         return;
       }
 
-      store.setState({ width: nextWidth, height: nextHeight });
+      viewportStore.setState({ width: nextWidth, height: nextHeight });
     };
 
     if (domNode.current) {

@@ -8,6 +8,7 @@ import {
   getNodeDimensions,
   nodeToBox,
 } from './general';
+import { defaultFitViewPadding } from './constants';
 import {
   type Transform,
   type XYPosition,
@@ -17,14 +18,14 @@ import {
   type EdgeBase,
   type FitViewParamsBase,
   type FitViewOptionsBase,
-  CoordinateExtent,
-  OnError,
-  OnBeforeDeleteBase,
-  NodeLookup,
-  InternalNodeBase,
-  NodeDragItem,
+  type CoordinateExtent,
+  type OnError,
+  type OnBeforeDeleteBase,
+  type NodeLookup,
+  type InternalNodeBase,
+  type NodeDragItem,
 } from '../types';
-import { errorMessages } from '../constants';
+import { errorMessages } from './constants';
 
 /**
  * Test whether an object is usable as an Edge
@@ -44,11 +45,22 @@ export const isEdgeBase = <EdgeType extends EdgeBase = EdgeBase>(element: unknow
  * @returns A boolean indicating whether the element is an Node
  */
 export const isNodeBase = <NodeType extends NodeBase = NodeBase>(element: unknown): element is NodeType =>
-    !!element && typeof element === 'object' && 'id' in element && 'position' in element && !('source' in element) && !('target' in element);
+  !!element &&
+  typeof element === 'object' &&
+  'id' in element &&
+  'position' in element &&
+  !('source' in element) &&
+  !('target' in element);
 
 export const isInternalNodeBase = <NodeType extends InternalNodeBase = InternalNodeBase>(
   element: unknown
-): element is NodeType => !!element && typeof element === 'object' &&  'id' in element && 'internals' in element && !('source' in element) && !('target' in element);
+): element is NodeType =>
+  !!element &&
+  typeof element === 'object' &&
+  'id' in element &&
+  'internals' in element &&
+  !('source' in element) &&
+  !('target' in element);
 
 /**
  * This util is used to tell you what nodes, if any, are connected to the given node
@@ -213,8 +225,8 @@ export const getNodesBounds = <NodeType extends NodeBase = NodeBase>(
         currentNode = isId
           ? params.nodeLookup.get(nodeOrId)
           : !isInternalNodeBase(nodeOrId)
-          ? params.nodeLookup.get(nodeOrId.id)
-          : nodeOrId;
+            ? params.nodeLookup.get(nodeOrId.id)
+            : nodeOrId;
       }
 
       /*
@@ -343,7 +355,7 @@ export const getConnectedEdges = <NodeType extends NodeBase = NodeBase, EdgeType
 
 function getFitViewNodes<
   Params extends NodeLookup<InternalNodeBase<NodeBase>>,
-  Options extends FitViewOptionsBase<NodeBase>
+  Options extends FitViewOptionsBase<NodeBase>,
 >(nodeLookup: Params, options?: Options) {
   const fitViewNodes: NodeLookup = new Map();
   const optionNodeIds = options?.nodes ? new Set(options.nodes.map((node) => node.id)) : null;
@@ -374,7 +386,7 @@ function getFitViewNodes<
 
 export async function fitViewport<
   Params extends FitViewParamsBase<NodeBase>,
-  Options extends FitViewOptionsBase<NodeBase>
+  Options extends FitViewOptionsBase<NodeBase>,
 >(
   { nodes, width, height, panZoom, minZoom, maxZoom }: Params,
   options?: Omit<Options, 'nodes' | 'includeHiddenNodes'>
@@ -385,6 +397,10 @@ export async function fitViewport<
 
   const nodesToFit = getFitViewNodes(nodes, options);
 
+  if (nodesToFit.size === 0) {
+    return true;
+  }
+
   const bounds = getInternalNodesBounds(nodesToFit);
 
   const viewport = getViewportForBounds(
@@ -393,16 +409,14 @@ export async function fitViewport<
     height,
     options?.minZoom ?? minZoom,
     options?.maxZoom ?? maxZoom,
-    options?.padding ?? 0.1
+    options?.padding ?? defaultFitViewPadding
   );
 
-  await panZoom.setViewport(viewport, {
+  return panZoom.setViewport(viewport, {
     duration: options?.duration,
     ease: options?.ease,
     interpolate: options?.interpolate,
   });
-
-  return true;
 }
 
 /**
@@ -431,27 +445,7 @@ export function calculateNodePosition<NodeType extends NodeBase>({
   const { x: parentX, y: parentY } = parentNode ? parentNode.internals.positionAbsolute : { x: 0, y: 0 };
 
   const origin = node.origin ?? nodeOrigin;
-  let extent = node.extent || nodeExtent;
-
-  if (node.extent === 'parent' && !node.expandParent) {
-    if (!parentNode) {
-      onError?.('005', errorMessages['error005']());
-    } else {
-      const { width: parentWidth, height: parentHeight } = getNodeDimensions(parentNode);
-
-      if (parentWidth && parentHeight) {
-        extent = [
-          [parentX, parentY],
-          [parentX + parentWidth, parentY + parentHeight],
-        ];
-      }
-    }
-  } else if (parentNode && isCoordinateExtent(node.extent)) {
-    extent = [
-      [node.extent[0][0] + parentX, node.extent[0][1] + parentY],
-      [node.extent[1][0] + parentX, node.extent[1][1] + parentY],
-    ];
-  }
+  const extent = getNodeExtent(node, nodeLookup, nodeExtent, onError);
 
   const positionAbsolute = isCoordinateExtent(extent)
     ? clampPosition(nextPosition, extent, node.measured)
@@ -497,33 +491,52 @@ export async function getElementsToRemove<NodeType extends NodeBase = NodeBase, 
   edges: EdgeType[];
 }> {
   const nodeIds = new Set(nodesToRemove.map((node) => node.id));
-  const matchingNodes: NodeType[] = [];
+  const matchingNodeMap = new Map<string, NodeType>();
+  const children = new Map<string, NodeType[]>();
 
   for (const node of nodes) {
     if (node.deletable === false) {
       continue;
     }
 
-    const isIncluded = nodeIds.has(node.id);
-    const parentHit = !isIncluded && node.parentId && matchingNodes.find((n) => n.id === node.parentId);
+    if (nodeIds.has(node.id)) {
+      matchingNodeMap.set(node.id, node);
+    }
 
-    if (isIncluded || parentHit) {
-      matchingNodes.push(node);
+    if (node.parentId) {
+      const siblings = children.get(node.parentId) ?? [];
+      siblings.push(node);
+      children.set(node.parentId, siblings);
+    }
+  }
+
+  const queue = [...matchingNodeMap.keys()];
+  for (let index = 0; index < queue.length; index++) {
+    for (const child of children.get(queue[index]) ?? []) {
+      if (!matchingNodeMap.has(child.id)) {
+        matchingNodeMap.set(child.id, child);
+        queue.push(child.id);
+      }
     }
   }
 
   const edgeIds = new Set(edgesToRemove.map((edge) => edge.id));
-  const deletableEdges = edges.filter((edge) => edge.deletable !== false);
-  const connectedEdges = getConnectedEdges(matchingNodes, deletableEdges);
-  const matchingEdges: EdgeType[] = connectedEdges;
+  const matchingEdgeMap = new Map<string, EdgeType>();
 
-  for (const edge of deletableEdges) {
-    const isIncluded = edgeIds.has(edge.id);
-
-    if (isIncluded && !matchingEdges.find((e) => e.id === edge.id)) {
-      matchingEdges.push(edge);
+  for (const edge of edges) {
+    if (edge.deletable !== false && (matchingNodeMap.has(edge.source) || matchingNodeMap.has(edge.target))) {
+      matchingEdgeMap.set(edge.id, edge);
     }
   }
+
+  for (const edge of edges) {
+    if (edge.deletable !== false && edgeIds.has(edge.id) && !matchingEdgeMap.has(edge.id)) {
+      matchingEdgeMap.set(edge.id, edge);
+    }
+  }
+
+  const matchingNodes = nodes.filter((node) => matchingNodeMap.has(node.id));
+  const matchingEdges = Array.from(matchingEdgeMap.values());
 
   if (!onBeforeDelete) {
     return {
@@ -542,4 +555,40 @@ export async function getElementsToRemove<NodeType extends NodeBase = NodeBase, 
   }
 
   return onBeforeDeleteResult;
+}
+
+// @internal
+export function getNodeExtent(
+  node: Pick<InternalNodeBase, 'extent' | 'parentId' | 'expandParent'>,
+  nodeLookup: NodeLookup,
+  nodeExtent?: CoordinateExtent,
+  onError?: OnError
+): CoordinateExtent | undefined {
+  const parentNode = node.parentId ? nodeLookup.get(node.parentId) : undefined;
+  const { x: parentX, y: parentY } = parentNode?.internals.positionAbsolute ?? { x: 0, y: 0 };
+
+  if (node.extent === 'parent') {
+    if (node.expandParent) return undefined;
+
+    if (!parentNode) {
+      onError?.('005', errorMessages['error005']());
+      return undefined;
+    }
+    const { width, height } = getNodeDimensions(parentNode);
+    return width && height
+      ? [
+          [parentX, parentY],
+          [parentX + width, parentY + height],
+        ]
+      : undefined;
+  }
+
+  if (parentNode && isCoordinateExtent(node.extent)) {
+    return [
+      [node.extent[0][0] + parentX, node.extent[0][1] + parentY],
+      [node.extent[1][0] + parentX, node.extent[1][1] + parentY],
+    ];
+  }
+
+  return isCoordinateExtent(node.extent) ? node.extent : nodeExtent;
 }

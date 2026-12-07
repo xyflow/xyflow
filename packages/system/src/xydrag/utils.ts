@@ -1,4 +1,13 @@
-import { type NodeDragItem, type XYPosition, InternalNodeBase, NodeBase, NodeLookup, SnapGrid } from '../types';
+import {
+  type NodeDragItem,
+  type XYPosition,
+  type InternalNodeBase,
+  type NodeBase,
+  type NodeLookup,
+  type SnapGrid,
+  type Box,
+  type CoordinateExtent,
+} from '../types';
 import { snapPosition } from '../utils';
 
 export function isParentSelected<NodeType extends NodeBase>(node: NodeType, nodeLookup: NodeLookup): boolean {
@@ -36,14 +45,18 @@ export function getDragItems<NodeType extends NodeBase>(
   nodeLookup: Map<string, InternalNodeBase<NodeType>>,
   nodesDraggable: boolean,
   mousePos: XYPosition,
-  nodeId?: string
+  nodeId?: string,
+  onlyDragNode?: boolean
 ): Map<string, NodeDragItem> {
   const dragItems = new Map<string, NodeDragItem>();
 
   for (const [id, node] of nodeLookup) {
+    // if onlyDragNode is true, only the grabbed node gets dragged, otherwise all selected nodes are dragged with it
+    const isDragged = onlyDragNode ? node.id === nodeId : node.selected || node.id === nodeId;
+
     if (
-      (node.selected || node.id === nodeId) &&
-      (!node.parentId || !isParentSelected(node, nodeLookup)) &&
+      isDragged &&
+      (onlyDragNode || !node.parentId || !isParentSelected(node, nodeLookup)) &&
       (node.draggable || (nodesDraggable && typeof node.draggable === 'undefined'))
     ) {
       const internalNode = nodeLookup.get(id);
@@ -154,4 +167,25 @@ export function calculateSnapOffset({
     x: refPosSnapped.x - refPos.x,
     y: refPosSnapped.y - refPos.y,
   };
+}
+
+export function getDragItemExtent(
+  dragItem: NodeDragItem,
+  nodesBox: Box | null,
+  nodeExtent?: CoordinateExtent
+): CoordinateExtent | undefined {
+  // only shift the global extent for nodes without their own extent in a multi-drag
+  if (!nodesBox || !nodeExtent || dragItem.extent) {
+    return nodeExtent;
+  }
+
+  const { positionAbsolute } = dragItem.internals;
+
+  return [
+    [positionAbsolute.x - nodesBox.x + nodeExtent[0][0], positionAbsolute.y - nodesBox.y + nodeExtent[0][1]],
+    [
+      positionAbsolute.x + dragItem.measured.width - nodesBox.x2 + nodeExtent[1][0],
+      positionAbsolute.y + dragItem.measured.height - nodesBox.y2 + nodeExtent[1][1],
+    ],
+  ];
 }

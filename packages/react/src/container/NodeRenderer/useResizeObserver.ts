@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { ReactFlowState } from '../../types';
-import { useStore } from '../../hooks/useStore';
+import { useReactFlowStoreApi } from '../../hooks/useReactFlowStore';
 import { InternalNodeUpdate } from '@xyflow/system';
 
-const selector = (s: ReactFlowState) => s.updateNodeInternals;
-
 export function useResizeObserver() {
-  const updateNodeInternals = useStore(selector);
   const updates = useRef(new Map<string, InternalNodeUpdate>());
   const frameId = useRef<number | null>(null);
+  const { optionsStore } = useReactFlowStoreApi();
+
   const [resizeObserver] = useState(() => {
     if (typeof ResizeObserver === 'undefined') {
       return null;
@@ -28,7 +26,7 @@ export function useResizeObserver() {
       if (frameId.current === null) {
         frameId.current = requestAnimationFrame(() => {
           frameId.current = null;
-          updateNodeInternals(updates.current);
+          optionsStore.getState().updateNodeInternals(updates.current);
           updates.current.clear();
         });
       }
