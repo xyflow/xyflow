@@ -2,4 +2,4 @@
 "@xyflow/vue": minor
 ---
 
-Add missing `getNodesBounds` to the `useVueFlow` composable.
+Add `getNodesBounds` to `useVueFlow` to calculate the bounds of nodes.
