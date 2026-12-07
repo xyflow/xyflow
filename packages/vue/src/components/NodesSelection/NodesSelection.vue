@@ -1,13 +1,10 @@
 <script lang="ts" setup>
 import type { InternalNode } from '../../types';
-import { getNodesBounds } from '@xyflow/system';
 import { computed, onMounted, shallowRef } from 'vue';
 import { storeToRefs, useDrag, useUpdateNodePositions, useVueFlow, useVueFlowStore } from '../../composables';
 import { arrowKeyDiffs } from '../../utils';
 
-const { emits, viewport, getSelectedNodes } = useVueFlow();
-
-const { nodeLookup } = useVueFlowStore();
+const { emits, viewport, getSelectedNodes, getNodesBounds } = useVueFlow();
 
 const { noPanClassName, disableKeyboardA11y, userSelectionActive } = storeToRefs(useVueFlowStore());
 
@@ -37,8 +34,8 @@ onMounted(() => {
   }
 });
 
-// getSelectedNodes is readonly (public guard); getNodesBounds only reads it (dims come from nodeLookup)
-const selectedNodesBBox = computed(() => getNodesBounds(getSelectedNodes.value as InternalNode[], { nodeLookup }));
+// getSelectedNodes is readonly (public guard); getNodesBounds only reads it (dims come from the lookup)
+const selectedNodesBBox = computed(() => getNodesBounds(getSelectedNodes.value as InternalNode[]));
 
 const innerStyle = computed(() => ({
   width: `${selectedNodesBBox.value.width}px`,

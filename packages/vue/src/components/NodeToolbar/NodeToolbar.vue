@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'vue';
 import type { InternalNode } from '../../types';
 import type { NodeToolbarProps } from './types';
-import { getNodesBounds, getNodeToolbarTransform, Position } from '@xyflow/system';
+import { getNodeToolbarTransform, Position } from '@xyflow/system';
 import { computed } from 'vue';
 import { storeToRefs, useVueFlow, useVueFlowStore } from '../../composables';
 import { useNodeId } from '../../composables/useNodeId';
@@ -16,9 +16,7 @@ const props = withDefaults(defineProps<NodeToolbarProps>(), {
 
 const contextNodeId = useNodeId();
 
-const { viewport, getSelectedNodes, getInternalNode } = useVueFlow();
-
-const { nodeLookup } = useVueFlowStore();
+const { viewport, getSelectedNodes, getInternalNode, getNodesBounds } = useVueFlow();
 
 const { viewportRef } = storeToRefs(useVueFlowStore());
 
@@ -42,7 +40,7 @@ const isActive = computed(() =>
     : nodes.value.length === 1 && nodes.value[0].selected && getSelectedNodes.value.length === 1,
 );
 
-const nodeRect = computed(() => getNodesBounds(nodes.value, { nodeLookup }));
+const nodeRect = computed(() => getNodesBounds(nodes.value));
 
 const zIndex = computed(() => Math.max(...nodes.value.map(node => (node.internals.z || 1) + 1)));
 
