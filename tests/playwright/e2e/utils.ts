@@ -1,19 +1,26 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 
-const MATCH_ALL_NUMBERS = /-?[\d\.]+/g;
+const NUMBER = String.raw`-?\d*\.?\d+(?:e[-+]?\d+)?`;
+const MATCH_TRANSLATE = new RegExp(String.raw`translate\(\s*(${NUMBER})px(?:\s*,\s*(${NUMBER})px)?\s*\)`, 'i');
+const MATCH_SCALE = new RegExp(String.raw`scale\(\s*(${NUMBER})\s*\)`, 'i');
 
-// Type "Locator" not exported...
-export async function getTransform(element) {
-  const transformString = await element.evaluate((el) => {
-    return el.style.transform;
-  });
+/**
+ * Parses an inline transform like "translate(590px, 324px) scale(2)".
+ * Firefox and WebKit serialize a zero y translation as "translate(590px)", so a missing y means 0.
+ */
+export async function getTransform(element: Locator) {
+  const transformString = await element.evaluate((el) => (el as HTMLElement).style.transform);
+  const translate = transformString.match(MATCH_TRANSLATE);
+  const scale = transformString.match(MATCH_SCALE);
 
-  // Parses all numbers in f.ex "translate(590px, 324px) scale(2)""
-  const transforms = transformString.match(MATCH_ALL_NUMBERS);
+  if (!translate || !scale) {
+    throw new Error(`Could not parse transform "${transformString}"`);
+  }
+
   return {
-    translateX: parseFloat(transforms![0]),
-    translateY: parseFloat(transforms![1]),
-    scale: parseFloat(transforms![2]),
+    translateX: parseFloat(translate[1]),
+    translateY: translate[2] === undefined ? 0 : parseFloat(translate[2]),
+    scale: parseFloat(scale[1]),
   };
 }
 
