@@ -281,6 +281,27 @@ test.describe('Pane non-default', () => {
         await page.mouse.up();
       }
     });
+
+    test('right mouse drag pans the pane', async ({ page }) => {
+      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+      const viewport = page.locator(`.${FRAMEWORK}-flow__viewport`);
+      const selection = page.locator(`.${FRAMEWORK}-flow__selection`);
+
+      await expect(pane).toBeAttached();
+
+      const { start, end } = await getPaneDragPoints(pane);
+      const transformBefore = await getTransform(viewport);
+
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.move(end.x, end.y, { steps: 4 });
+      await page.mouse.up({ button: 'right' });
+
+      const transformAfter = await getTransform(viewport);
+      expect(transformAfter.translateX).toBeCloseTo(transformBefore.translateX - 80, 0);
+      expect(transformAfter.translateY).toBeCloseTo(transformBefore.translateY - 80, 0);
+      await expect(selection).not.toBeVisible();
+    });
   });
 });
 
