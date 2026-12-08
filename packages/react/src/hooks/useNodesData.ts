@@ -1,4 +1,4 @@
-import { type DistributivePick, shallowNodeData } from '@xyflow/system';
+import { type DistributivePick, getElementsData, shallowElementData } from '@xyflow/system';
 import { useSyncExternalStore } from 'react';
 
 import { useEqualSelector, useReactFlowStoreApi, useShallow } from './useReactFlowStore';
@@ -38,17 +38,8 @@ export function useNodesData(nodeIds: string | string[]): any {
   const subscribe = (onStoreChange: () => void) => optionsStore.getState().pubSub.subscribeToNodes(ids, onStoreChange);
   const selectSnapshot = useEqualSelector(() => {
     const { nodeLookup } = nodesStore.getState();
-    const data: Pick<Node, 'id' | 'type' | 'data'>[] = [];
-
-    for (const id of ids) {
-      const node = nodeLookup.get(id);
-      if (node) {
-        data.push({ id: node.id, type: node.type, data: node.data });
-      }
-    }
-
-    return isSingleId ? (data[0] ?? null) : data;
-  }, shallowNodeData);
+    return getElementsData(isSingleId ? nodeIds : Array.from(ids), (id) => nodeLookup.get(id));
+  }, shallowElementData);
   const getSnapshot = () => selectSnapshot(undefined);
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

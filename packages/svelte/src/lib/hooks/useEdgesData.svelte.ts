@@ -1,4 +1,4 @@
-import { shallowEdgeData, type DistributivePick } from '@xyflow/system';
+import { getElementsData, shallowElementData, type DistributivePick } from '@xyflow/system';
 
 import type { Edge } from '#lib/types/index.js';
 import { useSvelteFlowStore } from '#lib/store/index.js';
@@ -20,34 +20,21 @@ export function useEdgesData<EdgeType extends Edge = Edge>(
 export function useEdgesData(params: () => { edgeIds: any }): any {
   const { edges, edgeLookup } = $derived(useSvelteFlowStore());
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let prevEdgesData: any[] = [];
+  let prevEdgesData: any = null;
   let initialRun = true;
 
   const edgeData = $derived.by(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     edges;
     const { edgeIds } = params();
-    const nextEdgesData = [];
-    const isArrayOfIds = Array.isArray(edgeIds);
-    const _edgeIds = isArrayOfIds ? edgeIds : edgeIds != null ? [edgeIds] : [];
+    const nextEdgesData = getElementsData(edgeIds, (id) => edgeLookup.get(id));
 
-    for (const edgeId of _edgeIds) {
-      const edge = edgeLookup.get(edgeId);
-      if (edge) {
-        nextEdgesData.push({
-          id: edge.id,
-          type: edge.type,
-          data: edge.data
-        });
-      }
-    }
-
-    if (!shallowEdgeData(nextEdgesData, prevEdgesData) || initialRun) {
+    if (!shallowElementData(nextEdgesData, prevEdgesData) || initialRun) {
       prevEdgesData = nextEdgesData;
       initialRun = false;
     }
 
-    return isArrayOfIds ? prevEdgesData : (prevEdgesData[0] ?? null);
+    return prevEdgesData;
   });
 
   return {
