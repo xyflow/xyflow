@@ -17,8 +17,8 @@ export default {
   <div :id="`${ARIA_NODE_DESC_KEY}-${id}`" style="display: none">
     {{
       disableKeyboardA11y
-        ? ariaLabelConfig['node.a11yDescription.default']
-        : ariaLabelConfig['node.a11yDescription.keyboardDisabled']
+        ? ariaLabelConfig['node.a11yDescription.keyboardDisabled']
+        : ariaLabelConfig['node.a11yDescription.default']
     }}
   </div>
 
