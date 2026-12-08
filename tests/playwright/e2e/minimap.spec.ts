@@ -90,9 +90,9 @@ test.describe('MiniMap size', () => {
   });
 
   test('supports string width and height in the style prop', async ({ page }) => {
-    test.skip(FRAMEWORK !== 'react', 'only React reads the minimap size from the `style` prop');
+    test.skip(FRAMEWORK === 'svelte', 'Svelte only reads the minimap size from the `width` and `height` props');
 
-    await page.goto('/tests/generic/minimap/style-dimensions');
+    await page.goto('/tests/generic/components/minimap-style-dimensions');
 
     const svg = page.locator(`${MINIMAP}-svg`);
     await expect(page.locator(MINIMAP_NODE)).toHaveCount(2);

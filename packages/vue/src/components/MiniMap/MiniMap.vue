@@ -2,7 +2,14 @@
 import type { Rect, XYMinimapInstance } from '@xyflow/system';
 import type { InternalNode } from '../../types';
 import type { MiniMapEmits, MiniMapNodeFunc, MiniMapProps, MiniMapSlots, ShapeRendering } from './types';
-import { getBoundsOfRects, getConnectedEdges, getNodeDimensions, isNumeric, XYMinimap } from '@xyflow/system';
+import {
+  getBoundsOfRects,
+  getConnectedEdges,
+  getMinimapDimension,
+  getNodeDimensions,
+  isNumeric,
+  XYMinimap,
+} from '@xyflow/system';
 import { computed, onMounted, onUnmounted, provide, shallowRef, useAttrs, watch } from 'vue';
 import { storeToRefs, useVueFlow, useVueFlowStore } from '../../composables';
 import Panel from '../Panel/Panel.vue';
@@ -54,9 +61,9 @@ let minimapInstance: XYMinimapInstance | null = null;
 
 const resolvedAriaLabel = computed(() => ariaLabel ?? ariaLabelConfig.value['minimap.ariaLabel']);
 
-const elementWidth = computed(() => width ?? attrs.style?.width ?? defaultWidth);
+const elementWidth = computed(() => width ?? getMinimapDimension(attrs.style?.width, defaultWidth));
 
-const elementHeight = computed(() => height ?? attrs.style?.height ?? defaultHeight);
+const elementHeight = computed(() => height ?? getMinimapDimension(attrs.style?.height, defaultHeight));
 
 const shapeRendering: ShapeRendering = typeof window === 'undefined' || !!window.chrome ? 'crispEdges' : 'geometricPrecision';
 

@@ -125,3 +125,19 @@ export function XYMinimap({ domNode, panZoom, getTransform, getViewScale }: XYMi
     pointer,
   };
 }
+
+/**
+ * Returns the size of the minimap in pixels. Numbers and pixel strings like `'240px'` are used as they are,
+ * other values (e.g. `'50%'` or `'10rem'`) can't be converted without measuring and fall back to the default.
+ *
+ * @internal
+ */
+export function getMinimapDimension(value: unknown, fallback: number): number {
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  const match = typeof value === 'string' ? /^\s*(\d*\.?\d+)(px)?\s*$/.exec(value) : null;
+
+  return match ? Number(match[1]) : fallback;
+}
