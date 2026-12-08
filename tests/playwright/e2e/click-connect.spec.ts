@@ -113,4 +113,45 @@ test.describe('Click connections', () => {
     expect(events.filter((event) => event.startsWith('click-connect-end'))).toHaveLength(0);
     expect(events.filter((event) => event === 'click-connect-start')).toHaveLength(0);
   });
+
+  test.describe('handle with isConnectableEnd false', () => {
+    test('stays clickable while it is the click connection source', async ({ page }) => {
+      const events = await openFixture(page, 'click-connect-end-disabled');
+      const source = page.locator('[data-id="1"] .source');
+
+      await source.click();
+      await expect.poll(() => events.filter((event) => event === 'click-connect-start').length).toBe(1);
+      await expect(source).toHaveClass(/connectionindicator/);
+
+      // clicking the source handle again cancels the click connection
+      await source.click();
+      await expect.poll(() => events.filter((event) => event.startsWith('click-connect-end')).length).toBe(1);
+      await expect(page.locator(`.${FRAMEWORK}-flow__edge`)).toHaveCount(0);
+
+      await source.click();
+      await expect.poll(() => events.filter((event) => event === 'click-connect-start').length).toBe(2);
+    });
+
+    test('releasing a connection drag on it does not start a click connection', async ({ page }) => {
+      const events = await openFixture(page, 'click-connect-end-disabled');
+      const source = page.locator('[data-id="1"] .source');
+      const box = (await source.boundingBox())!;
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+      // drag away and back, so the pointer is released close to where it was pressed
+      await page.mouse.move(center.x, center.y);
+      await page.mouse.down();
+      await page.mouse.move(center.x + 80, center.y + 80, { steps: 4 });
+      await expect(page.locator(`.${FRAMEWORK}-flow__connection`)).toBeAttached();
+      await page.mouse.move(center.x, center.y, { steps: 4 });
+      await page.mouse.up();
+      await expect(page.locator(`.${FRAMEWORK}-flow__connection`)).toHaveCount(0);
+
+      // A subsequent click provides an observable boundary for the preceding drop's callbacks.
+      await page.locator(`.${FRAMEWORK}-flow__pane`).click({ position: { x: 20, y: 20 } });
+      await expect.poll(() => events.filter((event) => event === 'pane-click').length).toBe(1);
+      expect(events.filter((event) => event === 'click-connect-start')).toHaveLength(0);
+      expect(events.filter((event) => event.startsWith('click-connect-end'))).toHaveLength(0);
+    });
+  });
 });

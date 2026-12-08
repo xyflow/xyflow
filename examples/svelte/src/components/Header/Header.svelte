@@ -22,7 +22,6 @@
 		'node-toolbar',
 		'node-resizer',
 		'overview',
-		'self-attach',
 		'setnodes-batching',
 		'stress',
 		'subflows',

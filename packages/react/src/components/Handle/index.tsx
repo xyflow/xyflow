@@ -4,7 +4,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   type TouchEvent as ReactTouchEvent,
   type ForwardedRef,
-  useRef,
 } from 'react';
 import cc from 'classcat';
 import {
@@ -118,8 +117,6 @@ function HandleComponent(
 
   const handleState = deriveHandleState(connection, nodeId, handleId, type, connectionMode);
 
-  const pointerDownPos = useRef<{ x: number; y: number } | null>(null);
-
   const onConnectExtended = (params: Connection) => {
     const { defaultEdgeOptions, onConnect: onConnectAction, hasDefaultEdges } = optionsStore.getState();
 
@@ -149,16 +146,6 @@ function HandleComponent(
       ((isMouseTriggered && (event as ReactMouseEvent<HTMLDivElement>).button === 0) || !isMouseTriggered)
     ) {
       const currentStore = optionsStore.getState();
-
-      pointerDownPos.current = isMouseTriggered
-        ? {
-            x: (event as ReactMouseEvent<HTMLDivElement>).clientX,
-            y: (event as ReactMouseEvent<HTMLDivElement>).clientY,
-          }
-        : {
-            x: (event as ReactTouchEvent<HTMLDivElement>).touches[0].clientX,
-            y: (event as ReactTouchEvent<HTMLDivElement>).touches[0].clientY,
-          };
 
       XYHandle.onPointerDown(event.nativeEvent, {
         handleDomNode: event.currentTarget,
@@ -202,18 +189,13 @@ function HandleComponent(
       connectionMode,
       isValidConnection: isValidConnectionStore,
       rfId: flowId,
-      connectionDragThreshold,
     } = optionsStore.getState();
     const { connectionClickStartHandle, connection: connectionState } = connectionStore.getState();
     const { nodeLookup } = nodesStore.getState();
 
-    if (pointerDownPos.current) {
-      const dx = event.clientX - pointerDownPos.current.x;
-      const dy = event.clientY - pointerDownPos.current.y;
-      pointerDownPos.current = null;
-      if (dx * dx + dy * dy > connectionDragThreshold * connectionDragThreshold) {
-        return;
-      }
+    // the click that ends a connection drag on this handle shouldn't start a click connection
+    if (XYHandle.isClickAfterConnectionDrag(event.currentTarget)) {
+      return;
     }
 
     if (!nodeId || (!connectionClickStartHandle && !isConnectableStart)) {

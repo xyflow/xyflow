@@ -1,8 +1,8 @@
 ---
-"@xyflow/svelte": patch
-"@xyflow/react": patch
-"@xyflow/vue": patch
+'@xyflow/system': patch
+'@xyflow/react': patch
+'@xyflow/svelte': patch
+'@xyflow/vue': patch
 ---
 
-Keep handles with `isConnectableEnd={false}` clickable after a connection starts and ends on the same handle.
-  
+Keep a handle with `isConnectableEnd={false}` clickable while it's the start of a click connection. Align behaviour for `isConnectableStart` and `isConnectableEnd` across libraries. 
