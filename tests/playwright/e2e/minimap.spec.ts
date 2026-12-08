@@ -19,3 +19,18 @@ test.describe('MiniMap', () => {
     await expect(svg).toHaveAttribute('height', '180');
   });
 });
+
+test.describe('MiniMap size', () => {
+  test('uses the width and height props for the minimap svg', async ({ page }) => {
+    await page.goto('/tests/generic/components/minimap-size');
+
+    const svg = page.locator(`.${FRAMEWORK}-flow__minimap-svg`);
+    await expect(page.locator(`.${FRAMEWORK}-flow__minimap-node`)).toHaveCount(2);
+    await expect(svg).toHaveAttribute('width', '240');
+    await expect(svg).toHaveAttribute('height', '180');
+
+    const viewBox = (await svg.getAttribute('viewBox'))!.split(' ').map(Number);
+    expect(viewBox).toHaveLength(4);
+    viewBox.forEach((value) => expect(value).not.toBeNaN());
+  });
+});

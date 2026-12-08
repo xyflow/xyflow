@@ -105,6 +105,8 @@ function MiniMapComponent<NodeType extends Node = Node>({
   inversePan,
   zoomStep = 1,
   offsetScale = 5,
+  width: widthProp,
+  height: heightProp,
 }: MiniMapProps<NodeType>) {
   const { optionsStore, viewportStore, nodesStore } = useReactFlowStoreApi<NodeType>();
   const svg = useRef<SVGSVGElement>(null);
@@ -122,8 +124,8 @@ function MiniMapComponent<NodeType extends Node = Node>({
     )
   );
 
-  const elementWidth = getDimension(style?.width, defaultWidth);
-  const elementHeight = getDimension(style?.height, defaultHeight);
+  const elementWidth = widthProp ?? getDimension(style?.width, defaultWidth);
+  const elementHeight = heightProp ?? getDimension(style?.height, defaultHeight);
   const scaledWidth = boundingRect.width / elementWidth;
   const scaledHeight = boundingRect.height / elementHeight;
   const viewScale = Math.max(scaledWidth, scaledHeight);
