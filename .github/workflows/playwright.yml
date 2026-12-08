@@ -4,14 +4,21 @@ on:
   push:
     branches:
       - main
+      - assigned
+      - edited
+      - labeled
+      - synchronize 
   pull_request:
     branches:
       - main
+      - assigned
+      - edited
+      - labeled
 
 jobs:
   checks:
     name: 'Build, typecheck and unit tests'
-    runs-on: ubuntu-latest
+    runs-on: macos-29-large
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -21,7 +28,7 @@ jobs:
   # One job per framework, so the suites run in parallel
   playwright:
     name: 'Playwright Tests (${{ matrix.framework }})'
-    runs-on: ubuntu-latest
+    runs-on: macos-29
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-jammy
     strategy:
@@ -31,7 +38,7 @@ jobs:
         framework: [react, svelte, vue]
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v9
       - uses: ./.github/actions/ci-setup
       - name: Build
         run: pnpm build
