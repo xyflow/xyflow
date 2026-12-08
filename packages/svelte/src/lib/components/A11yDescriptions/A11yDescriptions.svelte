@@ -8,8 +8,8 @@
 
 <div id={`${ARIA_NODE_DESC_KEY}-${store.flowId}`} class="a11y-hidden">
   {store.disableKeyboardA11y
-    ? store.ariaLabelConfig['node.a11yDescription.default']
-    : store.ariaLabelConfig['node.a11yDescription.keyboardDisabled']}
+    ? store.ariaLabelConfig['node.a11yDescription.keyboardDisabled']
+    : store.ariaLabelConfig['node.a11yDescription.default']}
 </div>
 <div id={`${ARIA_EDGE_DESC_KEY}-${store.flowId}`} class="a11y-hidden">
   {store.ariaLabelConfig['edge.a11yDescription.default']}
