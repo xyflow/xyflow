@@ -1,8 +1,8 @@
-import { type NodeBase } from '../types';
+import type { EdgeBase, NodeBase } from '../types';
 
-type NodeData = Pick<NodeBase, 'id' | 'type' | 'data'>;
+type ElementData = Pick<NodeBase, 'id' | 'type' | 'data'> | Pick<EdgeBase, 'id' | 'type' | 'data'>;
 
-export function shallowNodeData(a: NodeData | NodeData[] | null, b: NodeData | NodeData[] | null) {
+export function shallowNodeData(a: ElementData | ElementData[] | null, b: ElementData | ElementData[] | null) {
   if (a === null || b === null) {
     return false;
   }
@@ -22,3 +22,8 @@ export function shallowNodeData(a: NodeData | NodeData[] | null, b: NodeData | N
 
   return true;
 }
+
+/**
+ * Compares the `id`, `type` and `data` of one or multiple edges.
+ */
+export const shallowEdgeData = shallowNodeData;
