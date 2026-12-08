@@ -2,4 +2,4 @@
 "@xyflow/react": patch
 ---
 
-Remove `useOnViewportChange` handlers when the component using the hook unmounts
+Stop calling `useOnViewportChange` handlers after the component using the hook unmounts.
