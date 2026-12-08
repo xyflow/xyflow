@@ -30,7 +30,9 @@ function onConnect(connection: Connection) {
       @connect="onConnect"
     >
       <Controls v-if="flowConfig.controlsProps" v-bind="flowConfig.controlsProps" />
-      <Panel v-if="flowConfig.panelProps" v-bind="flowConfig.panelProps" />
+      <Panel v-if="flowConfig.panelProps" v-bind="flowConfig.panelProps">
+        <component :is="flowConfig.panelComponent" v-if="flowConfig.panelComponent" />
+      </Panel>
       <MiniMap v-if="flowConfig.minimapProps" v-bind="flowConfig.minimapProps" />
       <Background v-if="flowConfig.backgroundProps" v-bind="flowConfig.backgroundProps" />
     </VueFlow>

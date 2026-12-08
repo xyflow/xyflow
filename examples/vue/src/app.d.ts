@@ -1,3 +1,4 @@
+import type { Component } from 'vue';
 import type { Background, Controls, Edge, MiniMap, Node, Panel, VueFlowEmits, VueFlowProps } from '@xyflow/vue';
 
 type BackgroundProps = InstanceType<typeof Background>['$props'];
@@ -13,6 +14,8 @@ declare global {
   interface FlowConfig {
     flowProps?: Omit<VueFlowProps, 'nodes' | 'edges'> & FlowListeners & { nodes: Node[]; edges: Edge[] };
     panelProps?: PanelProps;
+    /** rendered inside the `<Panel>` (Vue panels take their content from a slot, not a prop) */
+    panelComponent?: Component;
     backgroundProps?: BackgroundProps;
     controlsProps?: ControlsProps;
     minimapProps?: MiniMapProps;
