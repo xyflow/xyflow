@@ -21,7 +21,11 @@
 
 <SvelteFlow {...flowProps} bind:nodes bind:edges>
 	{#if flowConfig.panelProps}
-		<Panel {...flowConfig.panelProps} />
+		<Panel {...flowConfig.panelProps}>
+			{#if flowConfig.panelComponent}
+				<flowConfig.panelComponent />
+			{/if}
+		</Panel>
 	{/if}
 	{#if flowConfig.minimapProps}
 		<MiniMap {...flowConfig.minimapProps} />

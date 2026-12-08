@@ -10,6 +10,9 @@ inputs:
 runs:
   using: 'composite'
   steps:
+    - name: Disable Turborepo telemetry
+      run: echo "TURBO_TELEMETRY_DISABLED=1" >> "$GITHUB_ENV"
+      shell: bash
     - name: Setup pnpm
       uses: pnpm/action-setup@v6
     - name: Setup node.js

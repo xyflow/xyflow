@@ -11,6 +11,7 @@
     "dev:svelte": "turbo run dev --filter=svelte-examples...",
     "dev:react": "turbo run dev --filter=react-examples...",
     "dev:vue": "turbo run dev --filter=vue-examples...",
+    "test": "turbo run test --filter=./packages/**",
     "test:svelte": "pnpm --filter=playwright run test:svelte",
     "test:svelte:ui": "pnpm --filter=playwright run test:svelte:ui",
     "test:react": "pnpm --filter=playwright run test:react",

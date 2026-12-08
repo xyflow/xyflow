@@ -1,5 +1,5 @@
 name: 'CI checks'
-description: 'Checks if the code builds and typechecks'
+description: 'Checks if the code builds, typechecks and passes unit tests'
 
 runs:
   using: 'composite'
@@ -9,4 +9,7 @@ runs:
       shell: bash
     - name: Typecheck
       run: pnpm typecheck
+      shell: bash
+    - name: Unit tests
+      run: pnpm test
       shell: bash

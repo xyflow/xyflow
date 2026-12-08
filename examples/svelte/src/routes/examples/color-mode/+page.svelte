@@ -66,5 +66,16 @@
 			<option value="light">light</option>
 			<option value="dark">dark</option>
 		</select>
+		<select
+			onchange={(event) => {
+				const value = event.currentTarget.value;
+				forceColorMode = value === 'none' ? undefined : (value as ColorMode);
+			}}
+			data-testid="force-colormode-select"
+		>
+			<option value="none">none</option>
+			<option value="light">light</option>
+			<option value="dark">dark</option>
+		</select>
 	</Panel>
 </SvelteFlow>

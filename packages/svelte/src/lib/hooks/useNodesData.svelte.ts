@@ -1,4 +1,4 @@
-import { shallowNodeData, type DistributivePick } from '@xyflow/system';
+import { getElementsData, shallowElementData, type DistributivePick } from '@xyflow/system';
 
 import type { Node } from '#lib/types/index.js';
 import { useSvelteFlowStore } from '#lib/store/index.js';
@@ -20,34 +20,21 @@ export function useNodesData<NodeType extends Node = Node>(
 export function useNodesData(params: () => { nodeIds: any }): any {
   const { nodes, nodeLookup } = $derived(useSvelteFlowStore());
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let prevNodesData: any[] = [];
+  let prevNodesData: any = null;
   let initialRun = true;
 
   const nodeData = $derived.by(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     nodes;
     const { nodeIds } = params();
-    const nextNodesData = [];
-    const isArrayOfIds = Array.isArray(nodeIds);
-    const _nodeIds = isArrayOfIds ? nodeIds : nodeIds != null ? [nodeIds] : [];
+    const nextNodesData = getElementsData(nodeIds, (id) => nodeLookup.get(id)?.internals.userNode);
 
-    for (const nodeId of _nodeIds) {
-      const node = nodeLookup.get(nodeId)?.internals.userNode;
-      if (node) {
-        nextNodesData.push({
-          id: node.id,
-          type: node.type,
-          data: node.data
-        });
-      }
-    }
-
-    if (!shallowNodeData(nextNodesData, prevNodesData) || initialRun) {
+    if (!shallowElementData(nextNodesData, prevNodesData) || initialRun) {
       prevNodesData = nextNodesData;
       initialRun = false;
     }
 
-    return isArrayOfIds ? prevNodesData : (prevNodesData[0] ?? null);
+    return prevNodesData;
   });
 
   return {

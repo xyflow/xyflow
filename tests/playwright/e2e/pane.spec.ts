@@ -139,15 +139,18 @@ test.describe('Pane default', () => {
 
       await node.hover();
       await page.mouse.down();
-      await page.mouse.move(0, 0);
-      await page.waitForTimeout(500);
-      await page.mouse.move(2000, 2000, { steps: 100 });
+      // holding the node close to the top left corner pans the viewport to the bottom right.
+      // We check while dragging: moving across the pane afterwards would pan back and could cancel it out
+      await page.mouse.move(10, 10, { steps: 10 });
+
+      await expect
+        .poll(async () => (await getTransform(viewport)).translateX)
+        .toBeGreaterThan(transformBefore.translateX);
+      await expect
+        .poll(async () => (await getTransform(viewport)).translateY)
+        .toBeGreaterThan(transformBefore.translateY);
+
       await page.mouse.up();
-
-      const transformAfter = await getTransform(viewport);
-
-      await expect(transformAfter.translateX).not.toEqual(transformBefore.translateX);
-      await expect(transformAfter.translateY).not.toEqual(transformBefore.translateY);
     });
 
     test('autoPanOnConnect', async ({ page }) => {
@@ -280,6 +283,27 @@ test.describe('Pane non-default', () => {
       } finally {
         await page.mouse.up();
       }
+    });
+
+    test('right mouse drag pans the pane', async ({ page }) => {
+      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+      const viewport = page.locator(`.${FRAMEWORK}-flow__viewport`);
+      const selection = page.locator(`.${FRAMEWORK}-flow__selection`);
+
+      await expect(pane).toBeAttached();
+
+      const { start, end } = await getPaneDragPoints(pane);
+      const transformBefore = await getTransform(viewport);
+
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.move(end.x, end.y, { steps: 4 });
+      await page.mouse.up({ button: 'right' });
+
+      const transformAfter = await getTransform(viewport);
+      expect(transformAfter.translateX).toBeCloseTo(transformBefore.translateX - 80, 0);
+      expect(transformAfter.translateY).toBeCloseTo(transformBefore.translateY - 80, 0);
+      await expect(selection).not.toBeVisible();
     });
   });
 });

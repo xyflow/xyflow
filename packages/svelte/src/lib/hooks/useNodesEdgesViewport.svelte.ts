@@ -4,7 +4,7 @@ import type { Viewport } from '@xyflow/system';
 import { useSvelteFlow } from './useSvelteFlow.svelte';
 
 /**
- * Subscribes to the the nodes inside a Svelte Flow context.
+ * Subscribes to the nodes inside a Svelte Flow context.
  *
  * @public
  * @returns The current nodes inside a Svelte Flow context
@@ -59,7 +59,7 @@ export function useNode<NodeType extends Node = Node>(id: string) {
 }
 
 /**
- * Subscribes to the the edges inside a Svelte Flow context.
+ * Subscribes to the edges inside a Svelte Flow context.
  *
  * @public
  * @returns The current edges inside a Svelte Flow context
@@ -114,7 +114,7 @@ export function useEdge<EdgeType extends Edge = Edge>(id: string) {
   };
 }
 /**
- * Subscribe to the the viewport inside a Svelte Flow context.
+ * Subscribe to the viewport inside a Svelte Flow context.
  *
  * @public
  * @returns The current viewport inside a Svelte Flow context

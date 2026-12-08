@@ -2,7 +2,7 @@
 import type { Rect, XYMinimapInstance } from '@xyflow/system';
 import type { InternalNode } from '../../types';
 import type { MiniMapEmits, MiniMapNodeFunc, MiniMapProps, MiniMapSlots, ShapeRendering } from './types';
-import { getBoundsOfRects, getConnectedEdges, getNodeDimensions, getNodesBounds, isNumeric, XYMinimap } from '@xyflow/system';
+import { getBoundsOfRects, getConnectedEdges, getNodeDimensions, isNumeric, XYMinimap } from '@xyflow/system';
 import { computed, onMounted, onUnmounted, provide, shallowRef, useAttrs, watch } from 'vue';
 import { storeToRefs, useVueFlow, useVueFlowStore } from '../../composables';
 import Panel from '../Panel/Panel.vue';
@@ -42,7 +42,7 @@ provide(Slots, slots);
 const defaultWidth = 200;
 const defaultHeight = 150;
 
-const { id, viewport, emits } = useVueFlow();
+const { id, viewport, emits, getNodesBounds } = useVueFlow();
 
 const { nodeLookup } = useVueFlowStore();
 
@@ -72,10 +72,7 @@ const minimapNodes = computed(() => Array.from(nodeLookup.values()));
 // numerically identical — a node moving inside the existing bounds doesn't change them. Returning `prev`
 // then keeps `boundingRect`/`viewScale`/`viewBox`/`d` from invalidating and re-writing the whole minimap SVG.
 const bb = computed<Rect>((prev) => {
-  const next = getNodesBounds(
-    nodes.value.filter(node => !node.hidden),
-    { nodeLookup },
-  );
+  const next = getNodesBounds(nodes.value.filter(node => !node.hidden));
 
   if (prev && prev.x === next.x && prev.y === next.y && prev.width === next.width && prev.height === next.height) {
     return prev;

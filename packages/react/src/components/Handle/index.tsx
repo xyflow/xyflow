@@ -193,6 +193,11 @@ function HandleComponent(
     const { connectionClickStartHandle, connection: connectionState } = connectionStore.getState();
     const { nodeLookup } = nodesStore.getState();
 
+    // the click that ends a connection drag on this handle shouldn't start a click connection
+    if (XYHandle.isClickAfterConnectionDrag(event.currentTarget)) {
+      return;
+    }
+
     if (!nodeId || (!connectionClickStartHandle && !isConnectableStart)) {
       return;
     }
@@ -263,7 +268,9 @@ function HandleComponent(
           connectionindicator:
             isConnectable &&
             (!handleState.connectionInProgress || handleState.isPossibleEndHandle) &&
-            (handleState.connectionInProgress || handleState.clickConnecting ? isConnectableEnd : isConnectableStart),
+            (handleState.connectionInProgress || handleState.clickConnectionInProgress
+              ? isConnectableEnd || handleState.clickConnecting
+              : isConnectableStart),
         },
       ])}
       onMouseDown={onPointerDown}
