@@ -1,5 +1,6 @@
 ---
 "@xyflow/react": patch
+"@xyflow/vue": patch
 ---
 
-Create a valid pattern transform in `<Background />` when the `offset` moves the pattern by a negative amount
+Apply negative `offset` values in `<Background />`

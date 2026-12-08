@@ -69,7 +69,7 @@ export default {
         :y="viewport.y % background.scaledGap[1]"
         :width="background.scaledGap[0]"
         :height="background.scaledGap[1]"
-        :patternTransform="`translate(-${background.offset[0]},-${background.offset[1]})`"
+        :patternTransform="`translate(${-background.offset[0]},${-background.offset[1]})`"
         patternUnits="userSpaceOnUse"
       >
         <slot name="pattern">

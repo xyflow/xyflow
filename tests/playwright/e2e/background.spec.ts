@@ -26,7 +26,7 @@ test.describe('Background', () => {
 });
 
 test.describe('Background with a negative offset', () => {
-  test.skip(FRAMEWORK !== 'react', 'React generic test');
+  test.skip(FRAMEWORK === 'svelte', 'Svelte Background has no offset prop');
 
   test('creates a valid pattern transform', async ({ page }) => {
     await page.goto('/tests/generic/background/negative-offset');
