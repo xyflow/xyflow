@@ -3,7 +3,7 @@ import cc from 'classcat';
 import {
   getInternalNodesBounds,
   getBoundsOfRects,
-  getMinimapDimension,
+  parsePixelValue,
   XYMinimap,
   type Rect,
   type XYMinimapInstance,
@@ -120,8 +120,8 @@ function MiniMapComponent<NodeType extends Node = Node>({
     )
   );
 
-  const elementWidth = widthProp ?? getMinimapDimension(style?.width, defaultWidth);
-  const elementHeight = heightProp ?? getMinimapDimension(style?.height, defaultHeight);
+  const elementWidth = widthProp ?? parsePixelValue(style?.width, defaultWidth);
+  const elementHeight = heightProp ?? parsePixelValue(style?.height, defaultHeight);
   const scaledWidth = boundingRect.width / elementWidth;
   const scaledHeight = boundingRect.height / elementHeight;
   const viewScale = Math.max(scaledWidth, scaledHeight);

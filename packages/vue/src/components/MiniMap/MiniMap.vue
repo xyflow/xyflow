@@ -5,7 +5,7 @@ import type { MiniMapEmits, MiniMapNodeFunc, MiniMapProps, MiniMapSlots, ShapeRe
 import {
   getBoundsOfRects,
   getConnectedEdges,
-  getMinimapDimension,
+  parsePixelValue,
   getNodeDimensions,
   isNumeric,
   XYMinimap,
@@ -61,9 +61,9 @@ let minimapInstance: XYMinimapInstance | null = null;
 
 const resolvedAriaLabel = computed(() => ariaLabel ?? ariaLabelConfig.value['minimap.ariaLabel']);
 
-const elementWidth = computed(() => width ?? getMinimapDimension(attrs.style?.width, defaultWidth));
+const elementWidth = computed(() => width ?? parsePixelValue(attrs.style?.width, defaultWidth));
 
-const elementHeight = computed(() => height ?? getMinimapDimension(attrs.style?.height, defaultHeight));
+const elementHeight = computed(() => height ?? parsePixelValue(attrs.style?.height, defaultHeight));
 
 const shapeRendering: ShapeRendering = typeof window === 'undefined' || !!window.chrome ? 'crispEdges' : 'geometricPrecision';
 

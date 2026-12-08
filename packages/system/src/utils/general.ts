@@ -470,3 +470,19 @@ export function isAttributionVisible(library: string) {
 
   return true;
 }
+
+/**
+ * Parses numbers and pixel strings like `'240px'` into a number. Other values (e.g. `'50%'` or `'10rem'`)
+ * can't be converted without measuring the element, so they return the fallback.
+ *
+ * @internal
+ */
+export function parsePixelValue(value: unknown, fallback: number): number {
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  const match = typeof value === 'string' ? /^\s*(\d*\.?\d+)(px)?\s*$/.exec(value) : null;
+
+  return match ? Number(match[1]) : fallback;
+}
