@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { NodeConnection } from '@xyflow/system';
 import type { HandleProps } from '../../types';
-import { areConnectionMapsEqual, ConnectionMode, getConnectedEdges, getConnectionLookupKey, handleConnectionChange, isMouseEvent, nodeHasDimensions, Position } from '@xyflow/system';
+import { areConnectionMapsEqual, ConnectionMode, getConnectedEdges, getConnectionLookupKey, handleConnectionChange, isMouseEvent, nodeHasDimensions, Position, XYHandle } from '@xyflow/system';
 import { computed, getCurrentInstance, onMounted, watch } from 'vue';
 import { useHandle, useInternalNode, useVueFlow, useVueFlowStore } from '../../composables';
 import { handleKey, useConnectionSignals } from '../../composables/useConnectionSignals';
@@ -94,11 +94,12 @@ const connectionClasses = computed<Record<string, boolean>>((prev) => {
     ? fromHandle?.type !== handleType
     : nodeId !== fromHandle?.nodeId || handleId !== fromHandle?.id;
   const connectingto = connectionSignals.toKey.value === selfKey.value;
+  const isClickConnectSource
+    = clickFromHandle?.nodeId === nodeId && clickFromHandle?.id === handleId && clickFromHandle?.type === handleType;
 
   const next = {
     connectable,
-    connecting:
-      clickFromHandle?.nodeId === nodeId && clickFromHandle?.id === handleId && clickFromHandle?.type === handleType,
+    connecting: isClickConnectSource,
     connectablestart: isConnectableStart,
     connectableend: isConnectableEnd,
     connectingfrom: fromHandle?.nodeId === nodeId && fromHandle?.id === handleId && fromHandle?.type === handleType,
@@ -107,7 +108,7 @@ const connectionClasses = computed<Record<string, boolean>>((prev) => {
     connectionindicator:
       connectable
       && (!connectionInProcess || isPossibleEndHandle)
-      && ((connectionInProcess || clickConnectionInProcess) ? isConnectableEnd : isConnectableStart),
+      && ((connectionInProcess || clickConnectionInProcess) ? isConnectableEnd || isClickConnectSource : isConnectableStart),
   };
 
   // reuse the previous object when nothing changed so the class binding doesn't re-render (Vue gates on ref identity)
@@ -170,6 +171,11 @@ function onPointerDown(event: MouseEvent | TouchEvent) {
 }
 
 function onClick(event: MouseEvent) {
+  // the click that ends a connection drag on this handle shouldn't start a click connection
+  if (event.currentTarget && XYHandle.isClickAfterConnectionDrag(event.currentTarget as Element)) {
+    return;
+  }
+
   if (!nodeId || (!store.connectionClickStartHandle && !isConnectableStart)) {
     return;
   }

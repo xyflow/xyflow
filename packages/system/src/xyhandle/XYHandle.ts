@@ -23,6 +23,22 @@ import { type IsValidParams, type OnPointerDownParams, type Result, type XYHandl
 
 const alwaysValid = () => true;
 
+/*
+ * Handles whose connection drag just ended. When the pointer is released on the handle the drag started from,
+ * the browser fires a click on it, which would otherwise start a click connection.
+ */
+const connectionDragEndedOn = new WeakSet<Element>();
+
+/**
+ * Returns `true` if the click on this handle ends a connection drag that started on it. Resets the state, so
+ * only the click that directly follows the drag is affected.
+ */
+function isClickAfterConnectionDrag(handleDomNode: Element): boolean {
+  const dragEnded = connectionDragEndedOn.has(handleDomNode);
+  connectionDragEndedOn.delete(handleDomNode);
+  return dragEnded;
+}
+
 function onPointerDown<NodeType extends NodeBase = NodeBase, EdgeType extends EdgeBase = EdgeBase>(
   event: MouseEvent | TouchEvent,
   {
@@ -54,6 +70,7 @@ function onPointerDown<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 ) {
   // when xyflow is used inside a shadow root we can't use document
   const doc = getHostForElement(event.target);
+  connectionDragEndedOn.delete(handleDomNode);
   let autoPanId = 0;
   let closestHandle: HandleBounds | null;
 
@@ -226,6 +243,8 @@ function onPointerDown<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       if (edgeUpdaterType) {
         onReconnectEnd?.(event, finalConnectionState);
       }
+
+      connectionDragEndedOn.add(handleDomNode);
     }
 
     cancelConnection();
@@ -324,4 +343,5 @@ function isValidHandle<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 export const XYHandle: XYHandleInstance = {
   onPointerDown,
   isValid: isValidHandle,
+  isClickAfterConnectionDrag,
 };
