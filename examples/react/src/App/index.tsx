@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
 import routes from './routes';
 import GenericTestRoutes from '../generic-tests';
+import ReactTestRoutes from '../react-tests';
 import Basic from '../examples/Basic';
 import Header from './header';
 
@@ -16,6 +17,7 @@ export default () => (
         ))}
       </Route>
       <Route path="tests/generic/*" element={<GenericTestRoutes />} />
+      <Route path="tests/react/*" element={<ReactTestRoutes />} />
     </Routes>
   </BrowserRouter>
 );

@@ -9,30 +9,33 @@ on:
       - main
 
 jobs:
-  playwright:
-    name: 'Playwright Tests'
+  checks:
+    name: 'Build, typecheck and unit tests'
     runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.1-jammy
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
       - uses: ./.github/actions/ci-setup
-      - id: checks
-        uses: ./.github/actions/ci-checks
-      # Each suite runs even if a previous one failed, as long as the build succeeded
-      - name: Run React tests
-        if: ${{ !cancelled() && steps.checks.outcome == 'success' }}
-        run: CI=true pnpm test:react
-        env:
-          HOME: /root
-      - name: Run Svelte tests
-        if: ${{ !cancelled() && steps.checks.outcome == 'success' }}
-        run: CI=true pnpm test:svelte
-        env:
-          HOME: /root
-      - name: Run Vue tests
-        if: ${{ !cancelled() && steps.checks.outcome == 'success' }}
-        run: CI=true pnpm test:vue
+      - uses: ./.github/actions/ci-checks
+
+  # One job per framework, so the suites run in parallel
+  playwright:
+    name: 'Playwright Tests (${{ matrix.framework }})'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-jammy
+    strategy:
+      # Each suite runs to the end even if another one failed
+      fail-fast: false
+      matrix:
+        framework: [react, svelte, vue]
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+      - uses: ./.github/actions/ci-setup
+      - name: Build
+        run: pnpm build
+      - name: Run ${{ matrix.framework }} tests
+        run: CI=true pnpm test:${{ matrix.framework }}
         env:
           HOME: /root
