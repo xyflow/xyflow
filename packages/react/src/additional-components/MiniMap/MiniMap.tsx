@@ -1,6 +1,13 @@
 import { memo, useEffect, useRef, type MouseEvent, useCallback, CSSProperties } from 'react';
 import cc from 'classcat';
-import { getInternalNodesBounds, getBoundsOfRects, XYMinimap, type Rect, type XYMinimapInstance } from '@xyflow/system';
+import {
+  getInternalNodesBounds,
+  getBoundsOfRects,
+  parsePixelValue,
+  XYMinimap,
+  type Rect,
+  type XYMinimapInstance,
+} from '@xyflow/system';
 
 import {
   useEqualSelector,
@@ -94,6 +101,8 @@ function MiniMapComponent<NodeType extends Node = Node>({
   inversePan,
   zoomStep = 1,
   offsetScale = 5,
+  width: widthProp,
+  height: heightProp,
 }: MiniMapProps<NodeType>) {
   const { optionsStore, viewportStore, nodesStore } = useReactFlowStoreApi<NodeType>();
   const svg = useRef<SVGSVGElement>(null);
@@ -111,8 +120,8 @@ function MiniMapComponent<NodeType extends Node = Node>({
     )
   );
 
-  const elementWidth = (style?.width as number) ?? defaultWidth;
-  const elementHeight = (style?.height as number) ?? defaultHeight;
+  const elementWidth = widthProp ?? parsePixelValue(style?.width, defaultWidth);
+  const elementHeight = heightProp ?? parsePixelValue(style?.height, defaultHeight);
   const scaledWidth = boundingRect.width / elementWidth;
   const scaledHeight = boundingRect.height / elementHeight;
   const viewScale = Math.max(scaledWidth, scaledHeight);

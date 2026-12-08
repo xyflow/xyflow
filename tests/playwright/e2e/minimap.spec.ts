@@ -70,3 +70,37 @@ test.describe('MiniMap', () => {
     await expect.poll(() => getMaskPath(page)).not.toBe(maskBefore);
   });
 });
+
+test.describe('MiniMap size', () => {
+  async function getViewBox(page: Page) {
+    return (await page.locator(`${MINIMAP}-svg`).getAttribute('viewBox'))!.split(' ').map(Number);
+  }
+
+  test('uses the width and height props for the minimap svg', async ({ page }) => {
+    await page.goto('/tests/generic/components/minimap-size');
+
+    const svg = page.locator(`${MINIMAP}-svg`);
+    await expect(page.locator(MINIMAP_NODE)).toHaveCount(2);
+    await expect(svg).toHaveAttribute('width', '240');
+    await expect(svg).toHaveAttribute('height', '180');
+
+    const viewBox = await getViewBox(page);
+    expect(viewBox).toHaveLength(4);
+    viewBox.forEach((value) => expect(value).not.toBeNaN());
+  });
+
+  test('supports string width and height in the style prop', async ({ page }) => {
+    test.skip(FRAMEWORK === 'svelte', 'Svelte only reads the minimap size from the `width` and `height` props');
+
+    await page.goto('/tests/generic/components/minimap-style-dimensions');
+
+    const svg = page.locator(`${MINIMAP}-svg`);
+    await expect(page.locator(MINIMAP_NODE)).toHaveCount(2);
+    await expect(svg).toHaveAttribute('width', '240');
+    await expect(svg).toHaveAttribute('height', '180');
+
+    const viewBox = await getViewBox(page);
+    expect(viewBox).toHaveLength(4);
+    viewBox.forEach((value) => expect(value).not.toBeNaN());
+  });
+});

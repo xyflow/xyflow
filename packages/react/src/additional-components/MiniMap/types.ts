@@ -97,6 +97,16 @@ export type MiniMapProps<NodeType extends Node = Node> = Omit<HTMLAttributes<SVG
    * @default 5
    */
   offsetScale?: number;
+  /**
+   * Width of the minimap in pixels. Takes precedence over `style.width`.
+   * @default 200
+   */
+  width?: number;
+  /**
+   * Height of the minimap in pixels. Takes precedence over `style.height`.
+   * @default 150
+   */
+  height?: number;
 };
 
 export type MiniMapNodes<NodeType extends Node = Node> = Pick<
