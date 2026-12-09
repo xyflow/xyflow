@@ -61,19 +61,33 @@ function isKeyMatch(pressedKey: string, keyToMatch: string, pressedKeys: Set<str
   return isMatch;
 }
 
-function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKeys): KeyPredicate {
+function createKeyPredicate(
+  keyFilter: string | string[],
+  pressedKeys: PressedKeys,
+  onStaleModifiersReleased: () => void,
+): KeyPredicate {
   return (event: KeyboardEvent) => {
     if (!event.code && !event.key) {
       return false;
     }
 
-    // a modifier whose keyup got lost would otherwise still count as pressed, e.g. a single 'z' would match 'Control+z'
+    /*
+     * a modifier whose keyup got lost would otherwise still count as pressed, e.g. a single 'z' would match 'Control+z'.
+     * The combination it was part of is no longer pressed either, if this event matches it gets pressed again right after.
+     */
     if (event.type === 'keydown') {
+      let released = false;
+
       pressedKeys.forEach((key) => {
         if (isReleasedModifierKey(key, event)) {
           pressedKeys.delete(key);
+          released = true;
         }
       });
+
+      if (released) {
+        onStaleModifiersReleased();
+      }
     }
 
     const keyOrCode = useKeyOrCode(event.code, keyFilter);
@@ -229,7 +243,10 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     }
 
     if (Array.isArray(keyFilter) || typeof keyFilter === 'string') {
-      return createKeyPredicate(keyFilter, pressedKeys);
+      return createKeyPredicate(keyFilter, pressedKeys, () => {
+        modifierPressed = false;
+        isPressed.value = false;
+      });
     }
 
     return keyFilter;
