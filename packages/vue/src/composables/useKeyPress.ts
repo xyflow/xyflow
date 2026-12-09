@@ -1,7 +1,7 @@
 import type { KeyFilter, KeyPredicate } from '@vueuse/core';
 import type { MaybeRefOrGetter } from 'vue';
 import { onKeyStroke, useEventListener } from '@vueuse/core';
-import { isInputDOMNode, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination } from '@xyflow/system';
+import { hasReliableModifierState, isInputDOMNode, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination } from '@xyflow/system';
 import { computed, shallowRef, toValue, watch } from 'vue';
 
 type PressedKeys = Set<string>;
@@ -67,6 +67,15 @@ function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKe
       return false;
     }
 
+    // a modifier whose keyup got lost would otherwise still count as pressed, e.g. a single 'z' would match 'Control+z'
+    if (event.type === 'keydown') {
+      pressedKeys.forEach((key) => {
+        if (isReleasedModifierKey(key, event)) {
+          pressedKeys.delete(key);
+        }
+      });
+    }
+
     const keyOrCode = useKeyOrCode(event.code, keyFilter);
 
     // if the keyFilter is an array of multiple keys, we need to check each possible key combination
@@ -126,6 +135,10 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
   useEventListener(
     ['pointerdown', 'wheel'],
     (event: PointerEvent | WheelEvent) => {
+      if (!hasReliableModifierState(event)) {
+        return;
+      }
+
       pressedKeys.forEach((key) => {
         if (isReleasedModifierKey(key, event)) {
           pressedKeys.delete(key);

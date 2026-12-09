@@ -111,7 +111,18 @@ export function isReleasedKeyCode(keyCode: string | string[], event: ModifierKey
   );
 }
 
-export const getEventPosition = (event: MouseEvent | TouchEvent, bounds?: DOMRect) => {
+/**
+ * Checks if the modifier state (shiftKey, ctrlKey etc.) of a pointer or wheel event can be trusted.
+ * Touch and pen events don't reliably report the keyboard modifiers, e.g. a touch drag while holding Shift
+ * can report `shiftKey: false`, so we only use mouse pointers and wheel events to release stale modifiers.
+ *
+ * @internal
+ */
+export function hasReliableModifierState(event: MouseEvent): boolean {
+  return !('pointerType' in event) || (event as PointerEvent).pointerType === 'mouse';
+}
+
+export const getEventPosition =(event: MouseEvent | TouchEvent, bounds?: DOMRect) => {
   const isMouse = isMouseEvent(event);
   const evtX = isMouse ? event.clientX : event.touches?.[0].clientX;
   const evtY = isMouse ? event.clientY : event.touches?.[0].clientY;

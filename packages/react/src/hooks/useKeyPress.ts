@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
+  hasReliableModifierState,
   isInputDOMNode,
   isModifierKey,
   isReleasedModifierKey,
@@ -171,7 +172,7 @@ export function useKeyPress(
       };
 
       const pointerHandler = (event: PointerEvent | WheelEvent) => {
-        if (pressedKeys.current.size > 0) {
+        if (pressedKeys.current.size > 0 && hasReliableModifierState(event)) {
           releaseStaleModifiers(event);
         }
       };

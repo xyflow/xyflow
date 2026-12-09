@@ -4,7 +4,12 @@
     type ShortcutEventDetail,
     type ShortcutModifierDefinition
   } from '@svelte-put/shortcut';
-  import { isInputDOMNode, isMacOs, isReleasedKeyCode } from '@xyflow/system';
+  import {
+    hasReliableModifierState,
+    isInputDOMNode,
+    isMacOs,
+    isReleasedKeyCode
+  } from '@xyflow/system';
 
   import type { KeyHandlerProps } from './types.js';
   import type { Node, Edge, KeyDefinition, KeyDefinitionObject } from '#lib/types/index.js';
@@ -37,6 +42,33 @@
     }
 
     return isKeyObject(key) ? key.key : key;
+  }
+
+  const modifierKeys: Record<string, string> = {
+    ctrl: 'Control',
+    meta: 'Meta',
+    shift: 'Shift',
+    alt: 'Alt'
+  };
+
+  /*
+   * turns a key definition into key combinations like 'Meta+a', so that its modifiers are checked as well.
+   * The modifier list is an "or" of "and" groups, e.g. ['ctrl', ['meta', 'shift']] becomes ['Control+a', 'Meta+Shift+a']
+   */
+  function getKeyCombinations(key: KeyDefinition): string[] {
+    if (!isKeyObject(key) || !key.modifier || key.modifier === 'none') {
+      return [getKeyString(key)];
+    }
+
+    const groups = Array.isArray(key.modifier) ? key.modifier : [key.modifier];
+
+    return groups.map((group) => {
+      const modifiers = (Array.isArray(group) ? group : [group])
+        .map((modifier) => modifierKeys[modifier])
+        .filter(Boolean);
+
+      return [...modifiers, key.key].join('+');
+    });
   }
 
   function getShortcutTrigger(
@@ -74,7 +106,7 @@
 
     const keys = Array.isArray(key) ? key : [key];
 
-    return isReleasedKeyCode(keys.map(getKeyString), event);
+    return isReleasedKeyCode(keys.flatMap(getKeyCombinations), event);
   }
 
   /*
@@ -83,6 +115,10 @@
    * modifiers are actually pressed, so we use them to release the stale ones.
    */
   function releaseStaleModifiers(event: MouseEvent) {
+    if (!hasReliableModifierState(event)) {
+      return;
+    }
+
     if (store.selectionKeyPressed && isReleasedKey(selectionKey, event)) {
       store.selectionKeyPressed = false;
     }
