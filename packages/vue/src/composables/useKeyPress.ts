@@ -1,7 +1,16 @@
 import type { KeyFilter, KeyPredicate } from '@vueuse/core';
+import type { ModifierKeyState } from '@xyflow/system';
 import type { MaybeRefOrGetter } from 'vue';
 import { onKeyStroke, useEventListener } from '@vueuse/core';
-import { hasReliableModifierState, isInputDOMNode, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination } from '@xyflow/system';
+import {
+  hasReliableModifierState,
+  isInputDOMNode,
+  isMetaKey,
+  isModifierKey,
+  isReleasedKeyCode,
+  isReleasedModifierKey,
+  parseKeyCombination,
+} from '@xyflow/system';
 import { computed, shallowRef, toValue, watch } from 'vue';
 
 type PressedKeys = Set<string>;
@@ -38,67 +47,45 @@ function wasModifierPressed(event: KeyboardEvent) {
   return event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 }
 
+// checks if the key matches the filter, `pressedKeys` must already contain the key on keydown and still contain it on keyup
 function isKeyMatch(pressedKey: string, keyToMatch: string, pressedKeys: Set<string>, isKeyUp: boolean) {
   const keyCombination = parseKeyCombination(keyToMatch).map(k => k.trim().toLowerCase());
 
   if (keyCombination.length === 1) {
-    return pressedKey.toLowerCase() === keyToMatch.toLowerCase();
-  }
-
-  // we need to remove the key *after* checking for a match otherwise a combination like 'shift+a' would never get unmatched/reset
-  if (!isKeyUp) {
-    pressedKeys.add(pressedKey.toLowerCase());
+    return pressedKey === keyToMatch.toLowerCase();
   }
 
   // order-independent, size-guarded on keydown so e.g. 'Meta' alone doesn't match 'meta+a'
-  const isMatch = (isKeyUp || keyCombination.length === pressedKeys.size)
-    && keyCombination.every(key => pressedKeys.has(key));
-
-  if (isKeyUp) {
-    pressedKeys.delete(pressedKey.toLowerCase());
-  }
-
-  return isMatch;
+  return (isKeyUp || keyCombination.length === pressedKeys.size) && keyCombination.every(key => pressedKeys.has(key));
 }
 
-function createKeyPredicate(
-  keyFilter: string | string[],
-  pressedKeys: PressedKeys,
-  onStaleModifiersReleased: () => void,
-): KeyPredicate {
+function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKeys): KeyPredicate {
+  const keyFilters = Array.isArray(keyFilter) ? keyFilter : [keyFilter];
+  // we only need to track the pressed keys if there is a combination like 'shift+a'
+  const hasCombination = keyFilters.some(key => parseKeyCombination(key).length > 1);
+
   return (event: KeyboardEvent) => {
     if (!event.code && !event.key) {
       return false;
     }
 
-    /*
-     * a modifier whose keyup got lost would otherwise still count as pressed, e.g. a single 'z' would match 'Control+z'.
-     * The combination it was part of is no longer pressed either, if this event matches it gets pressed again right after.
-     */
-    if (event.type === 'keydown') {
-      let released = false;
-
-      pressedKeys.forEach((key) => {
-        if (isReleasedModifierKey(key, event)) {
-          pressedKeys.delete(key);
-          released = true;
-        }
-      });
-
-      if (released) {
-        onStaleModifiersReleased();
-      }
-    }
-
     const keyOrCode = useKeyOrCode(event.code, keyFilter);
+    const pressedKey = event[keyOrCode].toLowerCase();
+    const isKeyUp = event.type === 'keyup';
+
+    if (hasCombination && !isKeyUp) {
+      pressedKeys.add(pressedKey);
+    }
 
     // if the keyFilter is an array of multiple keys, we need to check each possible key combination
-    if (Array.isArray(keyFilter)) {
-      return keyFilter.some(key => isKeyMatch(event[keyOrCode], key, pressedKeys, event.type === 'keyup'));
+    const isMatch = keyFilters.some(key => isKeyMatch(pressedKey, key, pressedKeys, isKeyUp));
+
+    // we need to remove the key *after* checking for a match otherwise a combination like 'shift+a' would never get unmatched/reset
+    if (hasCombination && isKeyUp) {
+      pressedKeys.delete(pressedKey);
     }
 
-    // if the keyFilter is a string, we need to check if the key matches the string
-    return isKeyMatch(event[keyOrCode], keyFilter, pressedKeys, event.type === 'keyup');
+    return isMatch;
   };
 }
 
@@ -143,26 +130,49 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
 
   /*
    * Sometimes the keyup event of a modifier never arrives (e.g. Chromium on macOS swallows it when the
-   * screenshot tool opens), so the modifier would stay pressed. Pointer and wheel events tell us which
-   * modifiers are actually pressed, so we use them to release the stale ones.
+   * screenshot tool opens), so the modifier would stay pressed. Every keyboard, pointer and wheel event
+   * tells us which modifiers are actually pressed, so we use them to release the stale ones.
    */
-  useEventListener(
-    ['pointerdown', 'wheel'],
-    (event: PointerEvent | WheelEvent) => {
-      if (!hasReliableModifierState(event)) {
-        return;
-      }
+  function releaseStaleModifiers(event: ModifierKeyState) {
+    let released = false;
+    let metaReleased = false;
 
+    pressedKeys.forEach((key) => {
+      if (isReleasedModifierKey(key, event)) {
+        pressedKeys.delete(key);
+        released = true;
+        metaReleased = metaReleased || isMetaKey(key);
+      }
+    });
+
+    // macOS doesn't send keyup events for other keys while Meta is pressed, so they are stale as well
+    if (metaReleased) {
       pressedKeys.forEach((key) => {
-        if (isReleasedModifierKey(key, event)) {
+        if (!isModifierKey(key)) {
           pressedKeys.delete(key);
         }
       });
+    }
 
-      const filter = toValue(keyFilter);
+    const filter = toValue(keyFilter);
+    const isKeyCodeFilter = typeof filter === 'string' || Array.isArray(filter);
 
-      if (isPressed.value && (typeof filter === 'string' || Array.isArray(filter)) && isReleasedKeyCode(filter, event)) {
-        reset();
+    // a combination that contained a released modifier is not pressed anymore, if a keydown matches it again it gets pressed right after
+    if (isPressed.value && (released || (isKeyCodeFilter && isReleasedKeyCode(filter, event)))) {
+      modifierPressed = false;
+      isPressed.value = false;
+    }
+  }
+
+  // capture phase so that we release the stale modifiers before the key gets matched
+  useEventListener(target, 'keydown', releaseStaleModifiers, { capture: true });
+
+  // capture phase so that we still get the event when a handler (e.g. the pane) stops its propagation
+  useEventListener(
+    ['pointerdown', 'wheel'],
+    (event: PointerEvent | WheelEvent) => {
+      if (hasReliableModifierState(event)) {
+        releaseStaleModifiers(event);
       }
     },
     { capture: true, passive: true },
@@ -243,10 +253,7 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     }
 
     if (Array.isArray(keyFilter) || typeof keyFilter === 'string') {
-      return createKeyPredicate(keyFilter, pressedKeys, () => {
-        modifierPressed = false;
-        isPressed.value = false;
-      });
+      return createKeyPredicate(keyFilter, pressedKeys);
     }
 
     return keyFilter;

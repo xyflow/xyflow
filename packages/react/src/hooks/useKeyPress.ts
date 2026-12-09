@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   hasReliableModifierState,
   isInputDOMNode,
+  isMetaKey,
   isModifierKey,
   isReleasedModifierKey,
   parseKeyCombination,
@@ -29,7 +30,10 @@ export type UseKeyPressOptions = {
 
 const defaultDoc = typeof document !== 'undefined' ? document : null;
 
-// these events are used to release modifiers whose keyup event got lost, capture phase so we run before the pane handlers
+/*
+ * these events are used to release modifiers whose keyup event got lost. We use the capture phase so that we still
+ * get the event when a handler (e.g. the pane) stops its propagation
+ */
 const pointerEvents = ['pointerdown', 'wheel'] as const;
 const pointerListenerOptions: AddEventListenerOptions = { capture: true, passive: true };
 
@@ -103,12 +107,23 @@ export function useKeyPress(
        */
       const releaseStaleModifiers = (event: ModifierKeyState) => {
         let changed = false;
+        let metaReleased = false;
         pressedKeys.current.forEach((key) => {
           if (isReleasedModifierKey(key, event)) {
             pressedKeys.current.delete(key);
             changed = true;
+            metaReleased = metaReleased || isMetaKey(key);
           }
         });
+
+        // macOS doesn't send keyup events for other keys while Meta is pressed, so they are stale as well
+        if (metaReleased) {
+          pressedKeys.current.forEach((key) => {
+            if (!isModifierKey(key)) {
+              pressedKeys.current.delete(key);
+            }
+          });
+        }
 
         if (changed) {
           setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false));
@@ -150,7 +165,8 @@ export function useKeyPress(
            * so that pressing 'z' again triggers the combination again
            */
           pressedKeys.current.forEach((key) => {
-            if (!isModifierKey(key) || isReleasedModifierKey(key, event)) {
+            // we check the released key separately, e.g. 'ShiftLeft' is released while 'ShiftRight' is still pressed
+            if (key === event[keyOrCode] || !isModifierKey(key) || isReleasedModifierKey(key, event)) {
               pressedKeys.current.delete(key);
             }
           });

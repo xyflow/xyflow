@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasReliableModifierState, isModifierKey, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination } from './dom';
+import { hasReliableModifierState, isMetaKey, isModifierKey, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination } from './dom';
 
 const noModifiers = { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
 
@@ -70,7 +70,8 @@ describe('isReleasedKeyCode', () => {
 });
 
 describe('hasReliableModifierState', () => {
-  it('trusts mouse pointers and wheel events', () => {
+  it('trusts keyboard events, mouse pointers and wheel events', () => {
+    expect(hasReliableModifierState({ key: 'a' } as KeyboardEvent)).toBe(true);
     expect(hasReliableModifierState({ pointerType: 'mouse' } as PointerEvent)).toBe(true);
     expect(hasReliableModifierState({ deltaY: 1 } as WheelEvent)).toBe(true);
   });
@@ -78,5 +79,19 @@ describe('hasReliableModifierState', () => {
   it('does not trust touch and pen pointers', () => {
     expect(hasReliableModifierState({ pointerType: 'touch' } as PointerEvent)).toBe(false);
     expect(hasReliableModifierState({ pointerType: 'pen' } as PointerEvent)).toBe(false);
+  });
+});
+
+describe('isMetaKey', () => {
+  it('detects Meta keys and codes', () => {
+    expect(isMetaKey('Meta')).toBe(true);
+    expect(isMetaKey('MetaLeft')).toBe(true);
+    expect(isMetaKey('meta')).toBe(true);
+  });
+
+  it('ignores other keys', () => {
+    expect(isMetaKey('Shift')).toBe(false);
+    expect(isMetaKey('m')).toBe(false);
+    expect(isMetaKey('MetaKey')).toBe(false);
   });
 });

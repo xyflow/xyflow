@@ -48,6 +48,11 @@ export function isInputDOMNode(event: KeyboardEvent): boolean {
   return isInput || !!target.closest('.nokey');
 }
 
+/**
+ * The modifier flags that keyboard, mouse, pointer and wheel events report.
+ *
+ * @internal
+ */
 export type ModifierKeyState = Pick<MouseEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
 
 const modifierFlags: Record<string, keyof ModifierKeyState> = {
@@ -84,6 +89,16 @@ export function isModifierKey(key: string): boolean {
 }
 
 /**
+ * Checks if the key or code is the Meta key, e.g. 'Meta', 'MetaLeft' or 'meta'.
+ * On macOS, other keys don't fire a keyup event while Meta is pressed.
+ *
+ * @internal
+ */
+export function isMetaKey(key: string): boolean {
+  return /^meta(left|right)?$/i.test(key);
+}
+
+/**
  * Checks if the key (e.g. 'Shift', 'ShiftLeft' or 'shift') is a modifier that is not pressed according to the event.
  * Keyboard, mouse, pointer and wheel events all report the actual modifier state, so we can use this to release
  * modifiers whose keyup event never arrived (e.g. Chromium on macOS swallows it when the screenshot tool opens).
@@ -112,17 +127,17 @@ export function isReleasedKeyCode(keyCode: string | string[], event: ModifierKey
 }
 
 /**
- * Checks if the modifier state (shiftKey, ctrlKey etc.) of a pointer or wheel event can be trusted.
+ * Checks if the modifier state (shiftKey, ctrlKey etc.) of a keyboard, pointer or wheel event can be trusted.
  * Touch and pen events don't reliably report the keyboard modifiers, e.g. a touch drag while holding Shift
- * can report `shiftKey: false`, so we only use mouse pointers and wheel events to release stale modifiers.
+ * can report `shiftKey: false`, so we only use keyboard, mouse and wheel events to release stale modifiers.
  *
  * @internal
  */
-export function hasReliableModifierState(event: MouseEvent): boolean {
+export function hasReliableModifierState(event: Event): boolean {
   return !('pointerType' in event) || (event as PointerEvent).pointerType === 'mouse';
 }
 
-export const getEventPosition =(event: MouseEvent | TouchEvent, bounds?: DOMRect) => {
+export const getEventPosition = (event: MouseEvent | TouchEvent, bounds?: DOMRect) => {
   const isMouse = isMouseEvent(event);
   const evtX = isMouse ? event.clientX : event.touches?.[0].clientX;
   const evtY = isMouse ? event.clientY : event.touches?.[0].clientY;

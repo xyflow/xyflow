@@ -8,7 +8,8 @@
     hasReliableModifierState,
     isInputDOMNode,
     isMacOs,
-    isReleasedKeyCode
+    isReleasedKeyCode,
+    type ModifierKeyState
   } from '@xyflow/system';
 
   import type { KeyHandlerProps } from './types.js';
@@ -56,7 +57,12 @@
    * The modifier list is an "or" of "and" groups, e.g. ['ctrl', ['meta', 'shift']] becomes ['Control+a', 'Meta+Shift+a']
    */
   function getKeyCombinations(key: KeyDefinition): string[] {
-    if (!isKeyObject(key) || !key.modifier || key.modifier === 'none') {
+    if (
+      !isKeyObject(key) ||
+      !key.modifier ||
+      key.modifier === 'none' ||
+      (Array.isArray(key.modifier) && key.modifier.length === 0)
+    ) {
       return [getKeyString(key)];
     }
 
@@ -98,7 +104,7 @@
 
   function isReleasedKey(
     key: KeyDefinition | KeyDefinition[] | null | undefined,
-    event: MouseEvent
+    event: ModifierKeyState
   ) {
     if (key === null || key === undefined) {
       return false;
@@ -111,10 +117,10 @@
 
   /*
    * Sometimes the keyup event of a modifier never arrives (e.g. Chromium on macOS swallows it when the
-   * screenshot tool opens), so the modifier would stay pressed. Pointer and wheel events tell us which
-   * modifiers are actually pressed, so we use them to release the stale ones.
+   * screenshot tool opens), so the modifier would stay pressed. Keyboard, pointer and wheel events tell us
+   * which modifiers are actually pressed, so we use them to release the stale ones.
    */
-  function releaseStaleModifiers(event: MouseEvent) {
+  function releaseStaleModifiers(event: MouseEvent | KeyboardEvent) {
     if (!hasReliableModifierState(event)) {
       return;
     }
@@ -147,6 +153,7 @@
 <svelte:window
   on:blur={resetKeysAndSelection}
   on:contextmenu={resetKeysAndSelection}
+  on:keydown|capture={releaseStaleModifiers}
   on:pointerdown|capture|passive={releaseStaleModifiers}
   on:wheel|capture|passive={releaseStaleModifiers}
   use:shortcut={{
