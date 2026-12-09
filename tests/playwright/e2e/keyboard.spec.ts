@@ -155,6 +155,22 @@ test.describe('Keyboard', () => {
       await expect(page.getByTestId('combo-pressed')).toHaveText('false');
     });
 
+    test('a combination triggers again when the keyup of the key got lost', async ({ page }) => {
+      const comboCount = page.getByTestId('combo-count');
+
+      await page.keyboard.down('Control');
+      await page.keyboard.down('z');
+      await expect(comboCount).toHaveText('1');
+
+      // macOS doesn't send the keyup of 'z' while Meta is pressed, so the next press is another keydown
+      await keydownWithoutKeyup(page, 'z', 'KeyZ', { ctrlKey: true });
+      await expect(comboCount).toHaveText('2');
+
+      await page.keyboard.up('z');
+      await page.keyboard.up('Control');
+      await expect(page.getByTestId('combo-pressed')).toHaveText('false');
+    });
+
     test('releasing another key keeps a key pressed', async ({ page }) => {
       await page.keyboard.down('Shift');
       await page.keyboard.down('Meta');

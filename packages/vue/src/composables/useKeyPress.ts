@@ -13,7 +13,7 @@ import {
   releaseKey,
   releaseStaleModifierKeys,
 } from '@xyflow/system';
-import { computed, shallowRef, toValue, watch } from 'vue';
+import { computed, nextTick, shallowRef, toValue, watch } from 'vue';
 
 type PressedKeys = Set<string>;
 type KeyOrCode = 'key' | 'code';
@@ -188,8 +188,22 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     }
   }
 
-  // capture phase so that we release the stale modifiers before the key gets matched
-  useEventListener(target, 'keydown', releaseStaleModifiers, { capture: true });
+  let isPressedAgain = false;
+
+  // capture phase so that we run before the key gets matched
+  useEventListener(
+    target,
+    'keydown',
+    (event: KeyboardEvent) => {
+      /*
+       * the keyup of this key got lost, e.g. macOS doesn't send it while Meta is pressed. Auto-repeated
+       * keydown events have event.repeat set, so they don't count as a new press
+       */
+      isPressedAgain = !event.repeat && keysByCode.has(event.code);
+      releaseStaleModifiers(event);
+    },
+    { capture: true },
+  );
 
   // capture phase so that we still get the event when a handler (e.g. the pane) stops its propagation
   useEventListener(
@@ -223,7 +237,16 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
         e.preventDefault();
       }
 
-      isPressed.value = true;
+      if (isPressedAgain && isPressed.value) {
+        // we release the key first, so that a combination like 'Meta+z' triggers again
+        isPressed.value = false;
+        nextTick(() => {
+          isPressed.value = true;
+        });
+      }
+      else {
+        isPressed.value = true;
+      }
     },
     { eventName: 'keydown', target },
   );

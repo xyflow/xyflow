@@ -141,6 +141,11 @@ export function useKeyPress(
           return false;
         }
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
+        /*
+         * the keyup of this key got lost, e.g. macOS doesn't send it while Meta is pressed. Auto-repeated
+         * keydown events have event.repeat set, so they don't count as a new press
+         */
+        const isPressedAgain = !event.repeat && keysByCode.current.has(event.code);
         pressKey(pressedKeys.current, keysByCode.current, event.code, event[keyOrCode]);
 
         if (isMatchingKey(keyCodes, pressedKeys.current, false)) {
@@ -149,6 +154,11 @@ export function useKeyPress(
 
           if (options.preventDefault !== false && (modifierPressed.current || !isInteractiveElement)) {
             event.preventDefault();
+          }
+
+          if (isPressedAgain) {
+            // we release the key first, so that a combination like 'Meta+z' triggers again
+            flushSync(() => setKeyPressed(false));
           }
 
           setKeyPressed(true);

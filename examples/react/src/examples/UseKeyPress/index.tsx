@@ -17,7 +17,7 @@ function KeyPressPanel() {
   const selectionKeyPressed = useKeyPress('Shift');
   const multiSelectionActive = useOptionsStore((state) => state.multiSelectionActive);
   // hold Shift and press "z" repeatedly: the counter should go up on every press
-  const comboPressed = useKeyPress(['Shift+Z', 'Control+z']);
+  const comboPressed = useKeyPress(['Shift+Z', 'Meta+z']);
   const [comboCount, setComboCount] = useState(0);
 
   useEffect(() => {
