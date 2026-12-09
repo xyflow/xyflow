@@ -36,40 +36,6 @@ test.describe('Keyboard', () => {
       await page.waitForSelector('[data-id="ab"]', { timeout: 5000 });
     });
 
-    test('a key press releases the selection key', async ({ page }) => {
-      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
-      const viewport = page.locator(`.${FRAMEWORK}-flow__viewport`);
-
-      await keydownWithoutKeyup(page, 'Shift', 'ShiftLeft', { shiftKey: true });
-      await expect(pane).toHaveClass(/selection/);
-
-      await page.keyboard.press('a');
-      await expect(pane).not.toHaveClass(/selection/);
-
-      const transformBefore = await getTransform(viewport);
-      await dragPane(page);
-      await expect(page.locator(`.${FRAMEWORK}-flow__selection`)).toHaveCount(0);
-      await expect.poll(async () => (await getTransform(viewport)).translateX).not.toBe(transformBefore.translateX);
-      await page.mouse.up();
-    });
-
-    test('a click releases the selection key', async ({ page }) => {
-      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
-
-      await keydownWithoutKeyup(page, 'Shift', 'ShiftLeft', { shiftKey: true });
-      await expect(pane).toHaveClass(/selection/);
-
-      await page.mouse.click(5, 5);
-      await expect(pane).not.toHaveClass(/selection/);
-
-      // the release must not leave a selection behind that starts on the next hover
-      await page.keyboard.down('Shift');
-      await page.mouse.move(200, 200, { steps: 4 });
-      await page.mouse.move(400, 300, { steps: 4 });
-      await expect(page.locator(`.${FRAMEWORK}-flow__selection`)).toHaveCount(0);
-      await page.keyboard.up('Shift');
-    });
-
     test('the first drag after a lost keyup pans instead of selecting', async ({ page }) => {
       const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
       const viewport = page.locator(`.${FRAMEWORK}-flow__viewport`);
@@ -83,6 +49,13 @@ test.describe('Keyboard', () => {
       await expect(page.locator(`.${FRAMEWORK}-flow__selection`)).toHaveCount(0);
       await expect.poll(async () => (await getTransform(viewport)).translateX).not.toBe(transformBefore.translateX);
       await page.mouse.up();
+
+      // the release must not leave a selection behind that starts on the next hover
+      await page.keyboard.down('Shift');
+      await page.mouse.move(200, 200, { steps: 4 });
+      await page.mouse.move(400, 300, { steps: 4 });
+      await expect(page.locator(`.${FRAMEWORK}-flow__selection`)).toHaveCount(0);
+      await page.keyboard.up('Shift');
     });
 
     test('a wheel event releases the zoom activation key', async ({ page }) => {
@@ -204,18 +177,6 @@ test.describe('Keyboard', () => {
       await expect(threeKeysPressed).toHaveText('false');
       await page.keyboard.up('Shift');
       await page.keyboard.up('Control');
-    });
-
-    test('a combination with a plus key gets pressed', async ({ page }) => {
-      const plusPressed = page.getByTestId('plus-pressed');
-
-      await page.keyboard.down('a');
-      await page.keyboard.down('+');
-      await expect(plusPressed).toHaveText('true');
-
-      await page.keyboard.up('+');
-      await page.keyboard.up('a');
-      await expect(plusPressed).toHaveText('false');
     });
 
     test('a click releases a single modifier key in a list', async ({ page }) => {

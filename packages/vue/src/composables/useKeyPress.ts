@@ -7,6 +7,8 @@ import {
   isInputDOMNode,
   isReleasedKeyCode,
   parseKeyCombination,
+  pressKey,
+  releaseKey,
   releaseStaleModifierKeys,
 } from '@xyflow/system';
 import { computed, shallowRef, toValue, watch } from 'vue';
@@ -73,22 +75,8 @@ function createKeyPredicate(
     const pressedKey = event[keyOrCode].toLowerCase();
     const isKeyUp = event.type === 'keyup';
 
-    /*
-     * the key value of a physical key can change while it is pressed, e.g. a held '1' repeats as '!' when Shift
-     * gets pressed. We remember the last value per key code, so that we can replace or remove it.
-     */
-    const previousKey = keysByCode.get(event.code);
-
     if (!isKeyUp) {
-      if (previousKey !== undefined && previousKey !== pressedKey) {
-        pressedKeys.delete(previousKey);
-      }
-
-      if (event.code) {
-        keysByCode.set(event.code, pressedKey);
-      }
-
-      pressedKeys.add(pressedKey);
+      pressKey(pressedKeys, keysByCode, event.code, pressedKey);
     }
 
     // if the keyFilter is an array of multiple keys, we need to check each possible key combination
@@ -96,13 +84,7 @@ function createKeyPredicate(
 
     // we need to remove the key *after* checking for a match otherwise a combination like 'shift+a' would never get unmatched/reset
     if (isKeyUp) {
-      pressedKeys.delete(pressedKey);
-
-      if (previousKey !== undefined) {
-        pressedKeys.delete(previousKey);
-      }
-
-      keysByCode.delete(event.code);
+      releaseKey(keysByCode, event.code, pressedKey).forEach(key => pressedKeys.delete(key));
     }
 
     return isMatch;

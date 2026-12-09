@@ -6,6 +6,8 @@ import {
   isModifierKey,
   isReleasedModifierKey,
   parseKeyCombination,
+  pressKey,
+  releaseKey,
   releaseStaleModifierKeys,
   type KeyCode,
   type ModifierKeyState,
@@ -32,10 +34,9 @@ export type UseKeyPressOptions = {
 const defaultDoc = typeof document !== 'undefined' ? document : null;
 
 /*
- * these events are used to release modifiers whose keyup event got lost. We use the capture phase so that we still
- * get the event when a handler (e.g. the pane) stops its propagation
+ * used for the pointerdown and wheel listeners that release modifiers whose keyup event got lost. We use the
+ * capture phase so that we still get the event when a handler (e.g. the pane) stops its propagation
  */
-const pointerEvents = ['pointerdown', 'wheel'] as const;
 const pointerListenerOptions: AddEventListenerOptions = { capture: true, passive: true };
 
 /**
@@ -86,10 +87,7 @@ export function useKeyPress(
   // we need to remember the pressed keys in order to support combinations
   const pressedKeys = useRef<PressedKeys>(new Set([]));
 
-  /*
-   * the key value of a physical key can change while it is pressed, e.g. a held 'z' repeats as 'Z' when Shift
-   * gets pressed. We remember the last value per key code, so that we can replace or remove it.
-   */
+  // the last key value per key code, see pressKey
   const keysByCode = useRef(new Map<string, string>());
 
   /*
@@ -140,18 +138,7 @@ export function useKeyPress(
           return false;
         }
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
-        const key = event[keyOrCode];
-        const previousKey = keysByCode.current.get(event.code);
-
-        if (previousKey !== undefined && previousKey !== key) {
-          pressedKeys.current.delete(previousKey);
-        }
-
-        if (event.code) {
-          keysByCode.current.set(event.code, key);
-        }
-
-        pressedKeys.current.add(key);
+        pressKey(pressedKeys.current, keysByCode.current, event.code, event[keyOrCode]);
 
         if (isMatchingKey(keyCodes, pressedKeys.current, false)) {
           const target = (event.composedPath?.()?.[0] || event.target) as Element | null;
@@ -167,9 +154,7 @@ export function useKeyPress(
 
       const upHandler = (event: KeyboardEvent) => {
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
-        // e.g. 'Z' was pressed while Shift was held, but 'z' gets released after Shift
-        const releasedKeys = [event[keyOrCode], keysByCode.current.get(event.code)];
-        keysByCode.current.delete(event.code);
+        const releasedKeys = releaseKey(keysByCode.current, event.code, event[keyOrCode]);
 
         if (isMatchingKey(keyCodes, pressedKeys.current, true)) {
           setKeyPressed(false);
@@ -184,7 +169,7 @@ export function useKeyPress(
             }
           });
         } else {
-          releasedKeys.forEach((key) => key !== undefined && pressedKeys.current.delete(key));
+          releasedKeys.forEach((key) => pressedKeys.current.delete(key));
         }
 
         // fix for Mac: when cmd key is pressed, keyup is not triggered for any other key, see: https://stackoverflow.com/questions/27380018/when-cmd-key-is-kept-pressed-keyup-is-not-triggered-for-any-other-key
@@ -212,16 +197,16 @@ export function useKeyPress(
       target?.addEventListener('keyup', upHandler as EventListenerOrEventListenerObject);
       window.addEventListener('blur', resetHandler);
       window.addEventListener('contextmenu', resetHandler);
-      pointerEvents.forEach((eventName) => window.addEventListener(eventName, pointerHandler, pointerListenerOptions));
+      window.addEventListener('pointerdown', pointerHandler, pointerListenerOptions);
+      window.addEventListener('wheel', pointerHandler, pointerListenerOptions);
 
       return () => {
         target?.removeEventListener('keydown', downHandler as EventListenerOrEventListenerObject);
         target?.removeEventListener('keyup', upHandler as EventListenerOrEventListenerObject);
         window.removeEventListener('blur', resetHandler);
         window.removeEventListener('contextmenu', resetHandler);
-        pointerEvents.forEach((eventName) =>
-          window.removeEventListener(eventName, pointerHandler, pointerListenerOptions)
-        );
+        window.removeEventListener('pointerdown', pointerHandler, pointerListenerOptions);
+        window.removeEventListener('wheel', pointerHandler, pointerListenerOptions);
       };
     }
   }, [keyCodeKey, setKeyPressed]);

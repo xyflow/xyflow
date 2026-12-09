@@ -138,6 +138,40 @@ export function releaseStaleModifierKeys(pressedKeys: Set<string>, event: Modifi
 }
 
 /**
+ * Adds the key of a keydown event to the pressed keys. The key value of a physical key can change while it is
+ * pressed, e.g. a held 'z' repeats as 'Z' when Shift gets pressed, so we remember the last value per key code
+ * and replace it.
+ *
+ * @internal
+ */
+export function pressKey(pressedKeys: Set<string>, keysByCode: Map<string, string>, code: string, key: string) {
+  const previousKey = keysByCode.get(code);
+
+  if (previousKey !== undefined && previousKey !== key) {
+    pressedKeys.delete(previousKey);
+  }
+
+  if (code) {
+    keysByCode.set(code, key);
+  }
+
+  pressedKeys.add(key);
+}
+
+/**
+ * Forgets the key code of a keyup event and returns the key values to remove from the pressed keys, e.g. 'Z' was
+ * pressed while Shift was held, but 'z' gets released after Shift.
+ *
+ * @internal
+ */
+export function releaseKey(keysByCode: Map<string, string>, code: string, key: string): string[] {
+  const previousKey = keysByCode.get(code);
+  keysByCode.delete(code);
+
+  return previousKey === undefined || previousKey === key ? [key] : [key, previousKey];
+}
+
+/**
  * Checks if none of the given key codes (e.g. 'Shift' or ['Meta+a', 'Control+a']) can be pressed right now,
  * because every one of them contains a modifier that is not pressed according to the event.
  *

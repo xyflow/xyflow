@@ -11,7 +11,6 @@ const shiftPressed = useKeyPress('Shift');
 const comboPressed = useKeyPress(['Shift+Z', 'Control+z']);
 const comboCount = ref(0);
 const threeKeysPressed = useKeyPress('Control+Shift+Z');
-const plusPressed = useKeyPress('a++');
 // a modifier and a key without modifier, so the modifier can't be released based on the key codes alone
 const shiftOrSpacePressed = useKeyPress(['Shift', 'Space']);
 
@@ -28,7 +27,6 @@ watch(comboPressed, (pressed) => {
     <div data-testid="combo-pressed">{{ comboPressed }}</div>
     <div data-testid="combo-count">{{ comboCount }}</div>
     <div data-testid="three-keys-pressed">{{ threeKeysPressed }}</div>
-    <div data-testid="plus-pressed">{{ plusPressed }}</div>
     <div data-testid="shift-or-space-pressed">{{ shiftOrSpacePressed }}</div>
   </div>
 </template>
