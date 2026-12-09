@@ -11,7 +11,7 @@ import {
   type PanZoomInstance,
 } from '../types';
 import { clamp, isNumeric } from '../utils';
-import { getD3Transition, viewportToTransform, wheelDelta } from './utils';
+import { getD3Transition, shouldHandleWheel, viewportToTransform, wheelDelta } from './utils';
 import {
   createPanOnScrollHandler,
   createPanZoomEndHandler,
@@ -179,7 +179,11 @@ export function XYPanZoom({
           d3ZoomHandler,
         });
 
-    d3Selection.on('wheel.zoom', wheelHandler, { passive: false });
+    if (shouldHandleWheel({ panOnScroll, zoomOnScroll, zoomOnPinch, preventScrolling })) {
+      d3Selection.on('wheel.zoom', wheelHandler, { passive: false });
+    } else {
+      d3Selection.on('wheel.zoom', null);
+    }
 
     // pan zoom start
     const startHandler = createPanZoomStartHandler({
