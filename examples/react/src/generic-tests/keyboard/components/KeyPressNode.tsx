@@ -10,6 +10,8 @@ export default function KeyPressNode() {
   const threeKeysPressed = useKeyPress('Control+Shift+Z');
   // a modifier and a key without modifier, so the modifier can't be released based on the key codes alone
   const shiftOrSpacePressed = useKeyPress(['Shift', 'Space']);
+  // the space bar as a key instead of a code
+  const spacePressed = useKeyPress(' ');
 
   useEffect(() => {
     if (comboPressed) {
@@ -24,6 +26,7 @@ export default function KeyPressNode() {
       <div data-testid="combo-count">{comboCount}</div>
       <div data-testid="three-keys-pressed">{String(threeKeysPressed)}</div>
       <div data-testid="shift-or-space-pressed">{String(shiftOrSpacePressed)}</div>
+      <div data-testid="space-pressed">{String(spacePressed)}</div>
     </div>
   );
 }

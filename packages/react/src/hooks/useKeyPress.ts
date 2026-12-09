@@ -118,12 +118,15 @@ export function useKeyPress(
        * tells us which modifiers are actually pressed, so we use them to release the stale ones.
        */
       const releaseStaleModifiers = (event: ModifierKeyState) => {
-        if (releaseStaleModifierKeys(pressedKeys.current, event)) {
+        if (
+          releaseStaleModifierKeys(pressedKeys.current, event) &&
+          !isMatchingKey(keyCodes, pressedKeys.current, false)
+        ) {
           /*
            * we update synchronously, so that the handlers of this event (e.g. the pane or the zoom filter for a
            * wheel event, which React doesn't treat as urgent) already see the released key
            */
-          flushSync(() => setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false)));
+          flushSync(() => setKeyPressed(false));
         }
       };
 
@@ -156,25 +159,22 @@ export function useKeyPress(
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
         const releasedKeys = releaseKey(keysByCode.current, event.code, event[keyOrCode]);
 
-        const isMatch = isMatchingKey(keyCodes, pressedKeys.current, true, releasedKeys);
-
-        if (isMatch) {
-          setKeyPressed(false);
-        }
-
         /*
          * After a combination we only keep the modifiers that are still pressed (e.g. 'Control' in 'Control+z'),
          * so that pressing 'z' again triggers the combination again. We do the same after Meta, because macOS
          * doesn't send keyup events for other keys while Meta is pressed, see:
          * https://stackoverflow.com/questions/27380018/when-cmd-key-is-kept-pressed-keyup-is-not-triggered-for-any-other-key
          */
-        if (isMatch || event.key === 'Meta') {
+        if (isMatchingKey(keyCodes, pressedKeys.current, true, releasedKeys) || event.key === 'Meta') {
           pressedKeys.current.forEach((key) => {
             // we check the released key separately, e.g. 'ShiftLeft' is released while 'ShiftRight' is still pressed
             if (releasedKeys.includes(key) || !isModifierKey(key) || isReleasedModifierKey(key, event)) {
               pressedKeys.current.delete(key);
             }
           });
+
+          // the keys that are still pressed can match another key code, e.g. 'Shift' in ['Shift', 'Space']
+          setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false));
         } else {
           releasedKeys.forEach((key) => pressedKeys.current.delete(key));
         }

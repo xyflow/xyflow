@@ -67,15 +67,28 @@ function isKeyMatch(pressedKey: string, keyCombination: string[], pressedKeys: S
   );
 }
 
+// checks if the pressed keys match one of the combinations, e.g. after a key was released
+function isPressedKeyCombination(keyCombinations: string[][], pressedKeys: PressedKeys) {
+  return keyCombinations.some(
+    keyCombination =>
+      (keyCombination.length === 1 || keyCombination.length === pressedKeys.size)
+      && keyCombination.every(key => pressedKeys.has(key)),
+  );
+}
+
+function parseKeyFilter(keyFilter: string | string[]) {
+  // we only trim when something is left, so that ' ' (the space bar) still works
+  return (Array.isArray(keyFilter) ? keyFilter : [keyFilter]).map(key =>
+    parseKeyCombination(key).map(k => (k.trim() || k).toLowerCase()),
+  );
+}
+
 function createKeyPredicate(
   keyFilter: string | string[],
+  keyCombinations: string[][],
   pressedKeys: PressedKeys,
   keysByCode: Map<string, string>,
 ): KeyPredicate {
-  const keyCombinations = (Array.isArray(keyFilter) ? keyFilter : [keyFilter]).map(key =>
-    parseKeyCombination(key).map(k => k.trim().toLowerCase()),
-  );
-
   return (event: KeyboardEvent) => {
     if (!event.code && !event.key) {
       return false;
@@ -94,6 +107,20 @@ function createKeyPredicate(
 
     // we need to remove the key *after* checking for a match otherwise a combination like 'shift+a' would never get unmatched/reset
     releasedKeys.forEach(key => pressedKeys.delete(key));
+
+    /*
+     * macOS doesn't send keyup events for other keys while ⌘ (Meta) is pressed, so when Meta is released we only
+     * keep the modifiers that are still pressed and let the keyup handler check the remaining keys again
+     */
+    if (event.type === 'keyup' && event.key === 'Meta') {
+      pressedKeys.forEach((key) => {
+        if (!isModifierKey(key) || isReleasedModifierKey(key, event)) {
+          pressedKeys.delete(key);
+        }
+      });
+
+      return true;
+    }
 
     return isMatch;
   };
@@ -120,6 +147,9 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
   const pressedKeys = new Set<string>();
 
   const keysByCode = new Map<string, string>();
+
+  // the parsed key combinations of a string or array key filter
+  let keyCombinations: string[][] | null = null;
 
   let currentFilter = createKeyFilterFn(toValue(keyFilter));
 
@@ -149,9 +179,10 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     const released = releaseStaleModifierKeys(pressedKeys, event);
     const filter = toValue(keyFilter);
     const isKeyCodeFilter = typeof filter === 'string' || Array.isArray(filter);
+    const isReleased = released || (isKeyCodeFilter && isReleasedKeyCode(filter, event));
 
     // a combination that contained a released modifier is not pressed anymore, if a keydown matches it again it gets pressed right after
-    if (isPressed.value && (released || (isKeyCodeFilter && isReleasedKeyCode(filter, event)))) {
+    if (isPressed.value && isReleased && !(keyCombinations && isPressedKeyCombination(keyCombinations, pressedKeys))) {
       modifierPressed = false;
       isPressed.value = false;
     }
@@ -200,16 +231,6 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
   onKeyStroke(
     (...args) => currentFilter(...args),
     (e) => {
-      // macOS suppresses keyup for other keys while ⌘ (Meta) is held, leaving them stuck in `pressedKeys`;
-      // when Meta is released we only keep the modifiers that are still pressed
-      if (e.key === 'Meta') {
-        pressedKeys.forEach((key) => {
-          if (!isModifierKey(key) || isReleasedModifierKey(key, e)) {
-            pressedKeys.delete(key);
-          }
-        });
-      }
-
       const actInsideInputWithModifier = toValue(options?.actInsideInputWithModifier) ?? true;
 
       if (isPressed.value) {
@@ -220,7 +241,8 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
         }
 
         modifierPressed = false;
-        isPressed.value = false;
+        // the keys that are still pressed can match another key combination, e.g. 'shift' in ['shift', 'space']
+        isPressed.value = !!keyCombinations && isPressedKeyCombination(keyCombinations, pressedKeys);
       }
     },
     { eventName: 'keyup', target },
@@ -236,6 +258,8 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
   }
 
   function createKeyFilterFn(keyFilter: KeyFilter | boolean | null) {
+    keyCombinations = null;
+
     // if the keyFilter is null, we just set the isPressed value to false
     if (keyFilter === null) {
       reset();
@@ -251,7 +275,9 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     }
 
     if (Array.isArray(keyFilter) || typeof keyFilter === 'string') {
-      return createKeyPredicate(keyFilter, pressedKeys, keysByCode);
+      keyCombinations = parseKeyFilter(keyFilter);
+
+      return createKeyPredicate(keyFilter, keyCombinations, pressedKeys, keysByCode);
     }
 
     return keyFilter;

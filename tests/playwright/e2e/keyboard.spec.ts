@@ -176,6 +176,40 @@ test.describe('Keyboard', () => {
       await page.keyboard.up('Shift');
     });
 
+    test('releasing a key keeps another key of the list pressed', async ({ page }) => {
+      const shiftOrSpacePressed = page.getByTestId('shift-or-space-pressed');
+
+      await page.keyboard.down('Shift');
+      await page.keyboard.press('Space');
+      await expect(shiftOrSpacePressed).toHaveText('true');
+
+      await page.keyboard.up('Shift');
+      await expect(shiftOrSpacePressed).toHaveText('false');
+    });
+
+    test('releasing Meta releases a key whose keyup got lost', async ({ page }) => {
+      const shiftOrSpacePressed = page.getByTestId('shift-or-space-pressed');
+
+      // macOS doesn't send the Space keyup while Meta is pressed, so we release Space after Meta
+      await page.keyboard.down('Space');
+      await page.keyboard.down('Meta');
+      await expect(shiftOrSpacePressed).toHaveText('true');
+
+      await page.keyboard.up('Meta');
+      await expect(shiftOrSpacePressed).toHaveText('false');
+      await page.keyboard.up('Space');
+    });
+
+    test('the space bar can be passed as a key', async ({ page }) => {
+      const spacePressed = page.getByTestId('space-pressed');
+
+      await page.keyboard.down('Space');
+      await expect(spacePressed).toHaveText('true');
+
+      await page.keyboard.up('Space');
+      await expect(spacePressed).toHaveText('false');
+    });
+
     test('the second combination of a list gets released', async ({ page }) => {
       await page.keyboard.down('Control');
       await page.keyboard.down('z');
