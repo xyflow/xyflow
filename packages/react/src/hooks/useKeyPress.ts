@@ -1,5 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
-import { isInputDOMNode, type KeyCode } from '@xyflow/system';
+import { flushSync } from 'react-dom';
+import {
+  hasReliableModifierState,
+  isInputDOMNode,
+  isModifierKey,
+  isReleasedModifierKey,
+  parseKeyCombination,
+  pressKey,
+  releaseKey,
+  releaseStaleModifierKeys,
+  type KeyCode,
+  type ModifierKeyState,
+} from '@xyflow/system';
 
 type Keys = Array<string>;
 type PressedKeys = Set<string>;
@@ -20,6 +32,12 @@ export type UseKeyPressOptions = {
 };
 
 const defaultDoc = typeof document !== 'undefined' ? document : null;
+
+/*
+ * used for the pointerdown and wheel listeners that release modifiers whose keyup event got lost. We use the
+ * capture phase so that we still get the event when a handler (e.g. the pane) stops its propagation
+ */
+const pointerListenerOptions: AddEventListenerOptions = { capture: true, passive: true };
 
 /**
  * This hook lets you listen for specific key codes and tells you whether they are
@@ -69,6 +87,9 @@ export function useKeyPress(
   // we need to remember the pressed keys in order to support combinations
   const pressedKeys = useRef<PressedKeys>(new Set([]));
 
+  // the last key value per key code, see pressKey
+  const keysByCode = useRef(new Map<string, string>());
+
   /*
    * keyCodes = array with single keys [['a']] or key combinations [['a', 's']]
    * keysToWatch = array with all keys flattened ['a', 'd', 'ShiftLeft']
@@ -79,12 +100,38 @@ export function useKeyPress(
    */
   const [keyCodes, keysToWatch] = getKeyCodes(keyCode);
 
+  /*
+   * an inline array like useKeyPress(['Meta+z', 'Control+z']) is a new array on every render. We use a string
+   * as the effect dependency, because re-adding the listeners while a keydown event is dispatched (e.g. another
+   * useKeyPress in the same component updated its state) would make us miss that event.
+   */
+  const keyCodeKey = Array.isArray(keyCode) ? JSON.stringify(keyCode) : keyCode;
+
   useEffect(() => {
     const target = options?.target ?? defaultDoc;
     const actInsideInputWithModifier = options?.actInsideInputWithModifier ?? true;
 
     if (keyCode !== null) {
+      /*
+       * Sometimes the keyup event of a modifier never arrives (e.g. Chromium on macOS swallows it when the
+       * screenshot tool opens), so the modifier would stay pressed. Every keyboard, pointer and wheel event
+       * tells us which modifiers are actually pressed, so we use them to release the stale ones.
+       */
+      const releaseStaleModifiers = (event: ModifierKeyState) => {
+        if (
+          releaseStaleModifierKeys(pressedKeys.current, event) &&
+          !isMatchingKey(keyCodes, pressedKeys.current, false)
+        ) {
+          /*
+           * we update synchronously, so that the handlers of this event (e.g. the pane or the zoom filter for a
+           * wheel event, which React doesn't treat as urgent) already see the released key
+           */
+          flushSync(() => setKeyPressed(false));
+        }
+      };
+
       const downHandler = (event: KeyboardEvent) => {
+        releaseStaleModifiers(event);
         modifierPressed.current = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
         const preventAction =
           (!modifierPressed.current || (modifierPressed.current && !actInsideInputWithModifier)) &&
@@ -94,7 +141,12 @@ export function useKeyPress(
           return false;
         }
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
-        pressedKeys.current.add(event[keyOrCode]);
+        /*
+         * the keyup of this key got lost, e.g. macOS doesn't send it while Meta is pressed. Auto-repeated
+         * keydown events have event.repeat set, so they don't count as a new press
+         */
+        const isPressedAgain = !event.repeat && keysByCode.current.has(event.code);
+        pressKey(pressedKeys.current, keysByCode.current, event.code, event[keyOrCode]);
 
         if (isMatchingKey(keyCodes, pressedKeys.current, false)) {
           const target = (event.composedPath?.()?.[0] || event.target) as Element | null;
@@ -104,23 +156,37 @@ export function useKeyPress(
             event.preventDefault();
           }
 
+          if (isPressedAgain) {
+            // we release the key first, so that a combination like 'Meta+z' triggers again
+            flushSync(() => setKeyPressed(false));
+          }
+
           setKeyPressed(true);
         }
       };
 
       const upHandler = (event: KeyboardEvent) => {
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
+        const releasedKeys = releaseKey(keysByCode.current, event.code, event[keyOrCode]);
 
-        if (isMatchingKey(keyCodes, pressedKeys.current, true)) {
-          setKeyPressed(false);
-          pressedKeys.current.clear();
+        /*
+         * After a combination we only keep the modifiers that are still pressed (e.g. 'Control' in 'Control+z'),
+         * so that pressing 'z' again triggers the combination again. We do the same after Meta, because macOS
+         * doesn't send keyup events for other keys while Meta is pressed, see:
+         * https://stackoverflow.com/questions/27380018/when-cmd-key-is-kept-pressed-keyup-is-not-triggered-for-any-other-key
+         */
+        if (isMatchingKey(keyCodes, pressedKeys.current, true, releasedKeys) || event.key === 'Meta') {
+          pressedKeys.current.forEach((key) => {
+            // we check the released key separately, e.g. 'ShiftLeft' is released while 'ShiftRight' is still pressed
+            if (releasedKeys.includes(key) || !isModifierKey(key) || isReleasedModifierKey(key, event)) {
+              pressedKeys.current.delete(key);
+            }
+          });
+
+          // the keys that are still pressed can match another key code, e.g. 'Shift' in ['Shift', 'Space']
+          setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false));
         } else {
-          pressedKeys.current.delete(event[keyOrCode]);
-        }
-
-        // fix for Mac: when cmd key is pressed, keyup is not triggered for any other key, see: https://stackoverflow.com/questions/27380018/when-cmd-key-is-kept-pressed-keyup-is-not-triggered-for-any-other-key
-        if (event.key === 'Meta') {
-          pressedKeys.current.clear();
+          releasedKeys.forEach((key) => pressedKeys.current.delete(key));
         }
 
         modifierPressed.current = false;
@@ -128,22 +194,33 @@ export function useKeyPress(
 
       const resetHandler = () => {
         pressedKeys.current.clear();
+        keysByCode.current.clear();
         setKeyPressed(false);
+      };
+
+      const pointerHandler = (event: PointerEvent | WheelEvent) => {
+        if (pressedKeys.current.size > 0 && hasReliableModifierState(event)) {
+          releaseStaleModifiers(event);
+        }
       };
 
       target?.addEventListener('keydown', downHandler as EventListenerOrEventListenerObject);
       target?.addEventListener('keyup', upHandler as EventListenerOrEventListenerObject);
       window.addEventListener('blur', resetHandler);
       window.addEventListener('contextmenu', resetHandler);
+      window.addEventListener('pointerdown', pointerHandler, pointerListenerOptions);
+      window.addEventListener('wheel', pointerHandler, pointerListenerOptions);
 
       return () => {
         target?.removeEventListener('keydown', downHandler as EventListenerOrEventListenerObject);
         target?.removeEventListener('keyup', upHandler as EventListenerOrEventListenerObject);
         window.removeEventListener('blur', resetHandler);
         window.removeEventListener('contextmenu', resetHandler);
+        window.removeEventListener('pointerdown', pointerHandler, pointerListenerOptions);
+        window.removeEventListener('wheel', pointerHandler, pointerListenerOptions);
       };
     }
-  }, [keyCode, setKeyPressed]);
+  }, [keyCodeKey, setKeyPressed]);
 
   return keyPressed;
 }
@@ -153,14 +230,7 @@ export function useKeyPress(
 function getKeyCodes(keyCode: KeyCode | null): [Array<Keys>, Keys] {
   if (keyCode !== null) {
     const keyCodeArr = Array.isArray(keyCode) ? keyCode : [keyCode];
-    const keys = keyCodeArr
-      .filter((kc) => typeof kc === 'string')
-      /*
-       * we first replace all '+' with '\n'  which we will use to split the keys on
-       * then we replace '\n\n' with '\n+', this way we can also support the combination 'key++'
-       * in the end we simply split on '\n' to get the key array
-       */
-      .map((kc) => kc.replace(/\+/g, '\n').replace('\n\n', '\n+').split('\n'));
+    const keys = keyCodeArr.filter((kc) => typeof kc === 'string').map(parseKeyCombination);
     const keysFlat = keys.reduce((res: Keys, item) => res.concat(...item), []);
 
     return [keys, keysFlat];
@@ -169,15 +239,21 @@ function getKeyCodes(keyCode: KeyCode | null): [Array<Keys>, Keys] {
   return [[], []];
 }
 
-function isMatchingKey(keyCodes: Array<Keys>, pressedKeys: PressedKeys, isUp: boolean): boolean {
+function isMatchingKey(
+  keyCodes: Array<Keys>,
+  pressedKeys: PressedKeys,
+  isUp: boolean,
+  releasedKeys: Keys = []
+): boolean {
   return (
     keyCodes
       /*
-       * we only want to compare same sizes of keyCode definitions
-       * and pressed keys. When the user specified 'Meta' as a key somewhere
-       * this would also be truthy without this filter when user presses 'Meta' + 'r'
+       * On keydown we only want to compare same sizes of keyCode definitions and pressed keys. When the user
+       * specified 'Meta' as a key somewhere this would also be truthy without this filter when user presses 'Meta' + 'r'.
+       * On keyup only the combinations that contain the released key get released, e.g. releasing 'Meta' doesn't
+       * release 'Shift'.
        */
-      .filter((keys) => isUp || keys.length === pressedKeys.size)
+      .filter((keys) => (isUp ? keys.some((k) => releasedKeys.includes(k)) : keys.length === pressedKeys.size))
       /*
        * since we want to support multiple possibilities only one of the
        * combinations need to be part of the pressed keys
