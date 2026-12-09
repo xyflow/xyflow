@@ -61,6 +61,45 @@ test.describe('Keyboard', () => {
 
       await page.mouse.click(5, 5);
       await expect(pane).not.toHaveClass(/selection/);
+
+      // the release must not leave a selection behind that starts on the next hover
+      await page.keyboard.down('Shift');
+      await page.mouse.move(200, 200, { steps: 4 });
+      await page.mouse.move(400, 300, { steps: 4 });
+      await expect(page.locator(`.${FRAMEWORK}-flow__selection`)).toHaveCount(0);
+      await page.keyboard.up('Shift');
+    });
+
+    test('the first drag after a lost keyup pans instead of selecting', async ({ page }) => {
+      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+      const viewport = page.locator(`.${FRAMEWORK}-flow__viewport`);
+
+      await keydownWithoutKeyup(page, 'Shift', 'ShiftLeft', { shiftKey: true });
+      await expect(pane).toHaveClass(/selection/);
+
+      // the pointerdown that releases the key is the same one that starts the drag
+      const transformBefore = await getTransform(viewport);
+      await dragPane(page);
+      await expect(page.locator(`.${FRAMEWORK}-flow__selection`)).toHaveCount(0);
+      await expect.poll(async () => (await getTransform(viewport)).translateX).not.toBe(transformBefore.translateX);
+      await page.mouse.up();
+    });
+
+    test('a wheel event releases the zoom activation key', async ({ page }) => {
+      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+      const viewport = page.locator(`.${FRAMEWORK}-flow__viewport`);
+      const bounds = await pane.boundingBox();
+
+      await keydownWithoutKeyup(page, 'Meta', 'MetaLeft', { metaKey: true });
+      await page.mouse.move(bounds!.x + bounds!.width / 2, bounds!.y + bounds!.height / 2);
+
+      const transformBefore = await getTransform(viewport);
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(100);
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(100);
+
+      expect((await getTransform(viewport)).scale).toBe(transformBefore.scale);
     });
 
     test('a click releases the multi selection key', async ({ page }) => {
@@ -153,6 +192,40 @@ test.describe('Keyboard', () => {
       await page.keyboard.up('Control');
     });
 
+    test('a combination with three keys gets pressed and released', async ({ page }) => {
+      const threeKeysPressed = page.getByTestId('three-keys-pressed');
+
+      await page.keyboard.down('Control');
+      await page.keyboard.down('Shift');
+      await page.keyboard.down('Z');
+      await expect(threeKeysPressed).toHaveText('true');
+
+      await page.keyboard.up('Z');
+      await expect(threeKeysPressed).toHaveText('false');
+      await page.keyboard.up('Shift');
+      await page.keyboard.up('Control');
+    });
+
+    test('a combination with a plus key gets pressed', async ({ page }) => {
+      const plusPressed = page.getByTestId('plus-pressed');
+
+      await page.keyboard.down('a');
+      await page.keyboard.down('+');
+      await expect(plusPressed).toHaveText('true');
+
+      await page.keyboard.up('+');
+      await page.keyboard.up('a');
+      await expect(plusPressed).toHaveText('false');
+    });
+
+    test('a click releases a single modifier key in a list', async ({ page }) => {
+      await keydownWithoutKeyup(page, 'Shift', 'ShiftLeft', { shiftKey: true });
+      await expect(page.getByTestId('shift-or-space-pressed')).toHaveText('true');
+
+      await page.mouse.click(5, 5);
+      await expect(page.getByTestId('shift-or-space-pressed')).toHaveText('false');
+    });
+
     test('a key press releases a combination whose modifier keyup got lost', async ({ page }) => {
       await keydownWithoutKeyup(page, 'Control', 'ControlLeft', { ctrlKey: true });
       await keydownWithoutKeyup(page, 'z', 'KeyZ', { ctrlKey: true });
@@ -171,6 +244,24 @@ test.describe('Keyboard', () => {
       await page.keyboard.down('Shift');
       await expect(page.getByTestId('shift-pressed')).toHaveText('true');
       await page.keyboard.up('Shift');
+    });
+  });
+
+  test.describe('key definition with a modifier', () => {
+    test.skip(FRAMEWORK !== 'svelte', 'only Svelte Flow supports key definitions with a modifier');
+
+    test('a click releases the key when its modifier is not pressed anymore', async ({ page }) => {
+      await page.goto('/tests/generic/keyboard/modifier-key');
+      await page.waitForSelector('[data-id="ab"]', { timeout: 5000 });
+      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+
+      // macOS doesn't send the keyup for 's' while Meta is pressed
+      await keydownWithoutKeyup(page, 'Meta', 'MetaLeft', { metaKey: true });
+      await keydownWithoutKeyup(page, 's', 'KeyS', { metaKey: true });
+      await expect(pane).toHaveClass(/selection/);
+
+      await page.mouse.click(5, 5);
+      await expect(pane).not.toHaveClass(/selection/);
     });
   });
 });

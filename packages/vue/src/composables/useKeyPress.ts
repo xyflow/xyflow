@@ -55,12 +55,14 @@ function isKeyMatch(pressedKey: string, keyCombination: string[], pressedKeys: S
   return (isKeyUp || keyCombination.length === pressedKeys.size) && keyCombination.every(key => pressedKeys.has(key));
 }
 
-function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKeys): KeyPredicate {
+function createKeyPredicate(
+  keyFilter: string | string[],
+  pressedKeys: PressedKeys,
+  keysByCode: Map<string, string>,
+): KeyPredicate {
   const keyCombinations = (Array.isArray(keyFilter) ? keyFilter : [keyFilter]).map(key =>
     parseKeyCombination(key).map(k => k.trim().toLowerCase()),
   );
-  // we only need to track the pressed keys if there is a combination like 'shift+a'
-  const hasCombination = keyCombinations.some(keyCombination => keyCombination.length > 1);
 
   return (event: KeyboardEvent) => {
     if (!event.code && !event.key) {
@@ -71,7 +73,21 @@ function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKe
     const pressedKey = event[keyOrCode].toLowerCase();
     const isKeyUp = event.type === 'keyup';
 
-    if (hasCombination && !isKeyUp) {
+    /*
+     * the key value of a physical key can change while it is pressed, e.g. a held '1' repeats as '!' when Shift
+     * gets pressed. We remember the last value per key code, so that we can replace or remove it.
+     */
+    const previousKey = keysByCode.get(event.code);
+
+    if (!isKeyUp) {
+      if (previousKey !== undefined && previousKey !== pressedKey) {
+        pressedKeys.delete(previousKey);
+      }
+
+      if (event.code) {
+        keysByCode.set(event.code, pressedKey);
+      }
+
       pressedKeys.add(pressedKey);
     }
 
@@ -79,8 +95,14 @@ function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKe
     const isMatch = keyCombinations.some(keyCombination => isKeyMatch(pressedKey, keyCombination, pressedKeys, isKeyUp));
 
     // we need to remove the key *after* checking for a match otherwise a combination like 'shift+a' would never get unmatched/reset
-    if (hasCombination && isKeyUp) {
+    if (isKeyUp) {
       pressedKeys.delete(pressedKey);
+
+      if (previousKey !== undefined) {
+        pressedKeys.delete(previousKey);
+      }
+
+      keysByCode.delete(event.code);
     }
 
     return isMatch;
@@ -106,6 +128,8 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
   let modifierPressed = false;
 
   const pressedKeys = new Set<string>();
+
+  const keysByCode = new Map<string, string>();
 
   let currentFilter = createKeyFilterFn(toValue(keyFilter));
 
@@ -190,6 +214,7 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
       // clear everything when Meta is released
       if (e.key === 'Meta') {
         pressedKeys.clear();
+        keysByCode.clear();
       }
 
       const actInsideInputWithModifier = toValue(options?.actInsideInputWithModifier) ?? true;
@@ -212,6 +237,7 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     modifierPressed = false;
 
     pressedKeys.clear();
+    keysByCode.clear();
 
     isPressed.value = toValue(keyFilter) === true;
   }
@@ -232,7 +258,7 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     }
 
     if (Array.isArray(keyFilter) || typeof keyFilter === 'string') {
-      return createKeyPredicate(keyFilter, pressedKeys);
+      return createKeyPredicate(keyFilter, pressedKeys, keysByCode);
     }
 
     return keyFilter;

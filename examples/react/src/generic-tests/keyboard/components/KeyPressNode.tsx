@@ -7,6 +7,10 @@ export default function KeyPressNode() {
   // an inline array on purpose: it is a new array on every render
   const comboPressed = useKeyPress(['Shift+Z', 'Control+z']);
   const [comboCount, setComboCount] = useState(0);
+  const threeKeysPressed = useKeyPress('Control+Shift+Z');
+  const plusPressed = useKeyPress('a++');
+  // a modifier and a key without modifier, so the modifier can't be released based on the key codes alone
+  const shiftOrSpacePressed = useKeyPress(['Shift', 'Space']);
 
   useEffect(() => {
     if (comboPressed) {
@@ -19,6 +23,9 @@ export default function KeyPressNode() {
       <div data-testid="shift-pressed">{String(shiftPressed)}</div>
       <div data-testid="combo-pressed">{String(comboPressed)}</div>
       <div data-testid="combo-count">{comboCount}</div>
+      <div data-testid="three-keys-pressed">{String(threeKeysPressed)}</div>
+      <div data-testid="plus-pressed">{String(plusPressed)}</div>
+      <div data-testid="shift-or-space-pressed">{String(shiftOrSpacePressed)}</div>
     </div>
   );
 }

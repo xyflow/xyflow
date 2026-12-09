@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import {
   hasReliableModifierState,
   isInputDOMNode,
@@ -120,7 +121,11 @@ export function useKeyPress(
        */
       const releaseStaleModifiers = (event: ModifierKeyState) => {
         if (releaseStaleModifierKeys(pressedKeys.current, event)) {
-          setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false));
+          /*
+           * we update synchronously, so that the handlers of this event (e.g. the pane or the zoom filter for a
+           * wheel event, which React doesn't treat as urgent) already see the released key
+           */
+          flushSync(() => setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false)));
         }
       };
 
