@@ -4,7 +4,7 @@
     type ShortcutEventDetail,
     type ShortcutModifierDefinition
   } from '@svelte-put/shortcut';
-  import { isInputDOMNode, isMacOs } from '@xyflow/system';
+  import { isInputDOMNode, isMacOs, isReleasedKeyCode } from '@xyflow/system';
 
   import type { KeyHandlerProps } from './types.js';
   import type { Node, Edge, KeyDefinition, KeyDefinitionObject } from '#lib/types/index.js';
@@ -64,6 +64,39 @@
     store.zoomActivationKeyPressed = false;
   }
 
+  function isReleasedKey(
+    key: KeyDefinition | KeyDefinition[] | null | undefined,
+    event: MouseEvent
+  ) {
+    if (key === null || key === undefined) {
+      return false;
+    }
+
+    const keys = Array.isArray(key) ? key : [key];
+
+    return isReleasedKeyCode(keys.map(getKeyString), event);
+  }
+
+  /*
+   * Sometimes the keyup event of a modifier never arrives (e.g. Chromium on macOS swallows it when the
+   * screenshot tool opens), so the modifier would stay pressed. Pointer and wheel events tell us which
+   * modifiers are actually pressed, so we use them to release the stale ones.
+   */
+  function releaseStaleModifiers(event: MouseEvent) {
+    if (store.selectionKeyPressed && isReleasedKey(selectionKey, event)) {
+      store.selectionKeyPressed = false;
+    }
+    if (store.multiselectionKeyPressed && isReleasedKey(multiSelectionKey, event)) {
+      store.multiselectionKeyPressed = false;
+    }
+    if (store.panActivationKeyPressed && isReleasedKey(panActivationKey, event)) {
+      store.panActivationKeyPressed = false;
+    }
+    if (store.zoomActivationKeyPressed && isReleasedKey(zoomActivationKey, event)) {
+      store.zoomActivationKeyPressed = false;
+    }
+  }
+
   function handleDelete() {
     const selectedNodes = store.nodes.filter((node) => node.selected);
     const selectedEdges = store.edges.filter((edge) => edge.selected);
@@ -78,6 +111,8 @@
 <svelte:window
   on:blur={resetKeysAndSelection}
   on:contextmenu={resetKeysAndSelection}
+  on:pointerdown|capture|passive={releaseStaleModifiers}
+  on:wheel|capture|passive={releaseStaleModifiers}
   use:shortcut={{
     trigger: getShortcutTrigger(selectionKey, () => (store.selectionKeyPressed = true)),
     type: 'keydown'

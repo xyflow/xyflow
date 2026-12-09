@@ -48,6 +48,69 @@ export function isInputDOMNode(event: KeyboardEvent): boolean {
   return isInput || !!target.closest('.nokey');
 }
 
+export type ModifierKeyState = Pick<MouseEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
+
+const modifierFlags: Record<string, keyof ModifierKeyState> = {
+  control: 'ctrlKey',
+  meta: 'metaKey',
+  shift: 'shiftKey',
+  alt: 'altKey',
+};
+
+const modifierKeyRegex = /^(control|meta|shift|alt)(left|right)?$/i;
+
+/**
+ * Splits a key combination like 'Control+Shift+z' into its keys ['Control', 'Shift', 'z'].
+ * A '+' can be used as a key as well, e.g. 'a++' becomes ['a', '+'].
+ *
+ * @internal
+ */
+export function parseKeyCombination(keyCombination: string): string[] {
+  /*
+   * we first replace all '+' with '\n'  which we will use to split the keys on
+   * then we replace '\n\n' with '\n+', this way we can also support the combination 'key++'
+   * in the end we simply split on '\n' to get the key array
+   */
+  return keyCombination.replace(/\+/g, '\n').replace('\n\n', '\n+').split('\n');
+}
+
+/**
+ * Checks if the key or code is a modifier, e.g. 'Shift', 'ShiftLeft' or 'shift'.
+ *
+ * @internal
+ */
+export function isModifierKey(key: string): boolean {
+  return modifierKeyRegex.test(key);
+}
+
+/**
+ * Checks if the key (e.g. 'Shift', 'ShiftLeft' or 'shift') is a modifier that is not pressed according to the event.
+ * Keyboard, mouse, pointer and wheel events all report the actual modifier state, so we can use this to release
+ * modifiers whose keyup event never arrived (e.g. Chromium on macOS swallows it when the screenshot tool opens).
+ *
+ * @internal
+ */
+export function isReleasedModifierKey(key: string, event: ModifierKeyState): boolean {
+  const modifier = key.match(modifierKeyRegex)?.[1].toLowerCase();
+
+  return !!modifier && !event[modifierFlags[modifier]];
+}
+
+/**
+ * Checks if none of the given key codes (e.g. 'Shift' or ['Meta+a', 'Control+a']) can be pressed right now,
+ * because every one of them contains a modifier that is not pressed according to the event.
+ *
+ * @internal
+ */
+export function isReleasedKeyCode(keyCode: string | string[], event: ModifierKeyState): boolean {
+  const keyCodes = Array.isArray(keyCode) ? keyCode : [keyCode];
+
+  return (
+    keyCodes.length > 0 &&
+    keyCodes.every((kc) => parseKeyCombination(kc).some((key) => isReleasedModifierKey(key.trim(), event)))
+  );
+}
+
 export const getEventPosition = (event: MouseEvent | TouchEvent, bounds?: DOMRect) => {
   const isMouse = isMouseEvent(event);
   const evtX = isMouse ? event.clientX : event.touches?.[0].clientX;

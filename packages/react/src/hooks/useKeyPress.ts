@@ -1,5 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { isInputDOMNode, type KeyCode } from '@xyflow/system';
+import {
+  isInputDOMNode,
+  isModifierKey,
+  isReleasedModifierKey,
+  parseKeyCombination,
+  type KeyCode,
+  type ModifierKeyState,
+} from '@xyflow/system';
 
 type Keys = Array<string>;
 type PressedKeys = Set<string>;
@@ -20,6 +27,10 @@ export type UseKeyPressOptions = {
 };
 
 const defaultDoc = typeof document !== 'undefined' ? document : null;
+
+// these events are used to release modifiers whose keyup event got lost, capture phase so we run before the pane handlers
+const pointerEvents = ['pointerdown', 'wheel'] as const;
+const pointerListenerOptions: AddEventListenerOptions = { capture: true, passive: true };
 
 /**
  * This hook lets you listen for specific key codes and tells you whether they are
@@ -84,7 +95,27 @@ export function useKeyPress(
     const actInsideInputWithModifier = options?.actInsideInputWithModifier ?? true;
 
     if (keyCode !== null) {
+      /*
+       * Sometimes the keyup event of a modifier never arrives (e.g. Chromium on macOS swallows it when the
+       * screenshot tool opens), so the modifier would stay pressed. Every keyboard, pointer and wheel event
+       * tells us which modifiers are actually pressed, so we use them to release the stale ones.
+       */
+      const releaseStaleModifiers = (event: ModifierKeyState) => {
+        let changed = false;
+        pressedKeys.current.forEach((key) => {
+          if (isReleasedModifierKey(key, event)) {
+            pressedKeys.current.delete(key);
+            changed = true;
+          }
+        });
+
+        if (changed) {
+          setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false));
+        }
+      };
+
       const downHandler = (event: KeyboardEvent) => {
+        releaseStaleModifiers(event);
         modifierPressed.current = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
         const preventAction =
           (!modifierPressed.current || (modifierPressed.current && !actInsideInputWithModifier)) &&
@@ -113,7 +144,15 @@ export function useKeyPress(
 
         if (isMatchingKey(keyCodes, pressedKeys.current, true)) {
           setKeyPressed(false);
-          pressedKeys.current.clear();
+          /*
+           * we keep modifiers that are still held down (e.g. 'Control' in 'Control+z'),
+           * so that pressing 'z' again triggers the combination again
+           */
+          pressedKeys.current.forEach((key) => {
+            if (!isModifierKey(key) || isReleasedModifierKey(key, event)) {
+              pressedKeys.current.delete(key);
+            }
+          });
         } else {
           pressedKeys.current.delete(event[keyOrCode]);
         }
@@ -131,16 +170,26 @@ export function useKeyPress(
         setKeyPressed(false);
       };
 
+      const pointerHandler = (event: PointerEvent | WheelEvent) => {
+        if (pressedKeys.current.size > 0) {
+          releaseStaleModifiers(event);
+        }
+      };
+
       target?.addEventListener('keydown', downHandler as EventListenerOrEventListenerObject);
       target?.addEventListener('keyup', upHandler as EventListenerOrEventListenerObject);
       window.addEventListener('blur', resetHandler);
       window.addEventListener('contextmenu', resetHandler);
+      pointerEvents.forEach((eventName) => window.addEventListener(eventName, pointerHandler, pointerListenerOptions));
 
       return () => {
         target?.removeEventListener('keydown', downHandler as EventListenerOrEventListenerObject);
         target?.removeEventListener('keyup', upHandler as EventListenerOrEventListenerObject);
         window.removeEventListener('blur', resetHandler);
         window.removeEventListener('contextmenu', resetHandler);
+        pointerEvents.forEach((eventName) =>
+          window.removeEventListener(eventName, pointerHandler, pointerListenerOptions)
+        );
       };
     }
   }, [keyCode, setKeyPressed]);
@@ -153,14 +202,7 @@ export function useKeyPress(
 function getKeyCodes(keyCode: KeyCode | null): [Array<Keys>, Keys] {
   if (keyCode !== null) {
     const keyCodeArr = Array.isArray(keyCode) ? keyCode : [keyCode];
-    const keys = keyCodeArr
-      .filter((kc) => typeof kc === 'string')
-      /*
-       * we first replace all '+' with '\n'  which we will use to split the keys on
-       * then we replace '\n\n' with '\n+', this way we can also support the combination 'key++'
-       * in the end we simply split on '\n' to get the key array
-       */
-      .map((kc) => kc.replace(/\+/g, '\n').replace('\n\n', '\n+').split('\n'));
+    const keys = keyCodeArr.filter((kc) => typeof kc === 'string').map(parseKeyCombination);
     const keysFlat = keys.reduce((res: Keys, item) => res.concat(...item), []);
 
     return [keys, keysFlat];

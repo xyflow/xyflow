@@ -1,7 +1,7 @@
 import type { KeyFilter, KeyPredicate } from '@vueuse/core';
 import type { MaybeRefOrGetter } from 'vue';
 import { onKeyStroke, useEventListener } from '@vueuse/core';
-import { isInputDOMNode } from '@xyflow/system';
+import { isInputDOMNode, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination } from '@xyflow/system';
 import { computed, shallowRef, toValue, watch } from 'vue';
 
 type PressedKeys = Set<string>;
@@ -39,11 +39,7 @@ function wasModifierPressed(event: KeyboardEvent) {
 }
 
 function isKeyMatch(pressedKey: string, keyToMatch: string, pressedKeys: Set<string>, isKeyUp: boolean) {
-  const keyCombination = keyToMatch
-    .replace('+', '\n')
-    .replace('\n\n', '\n+')
-    .split('\n')
-    .map(k => k.trim().toLowerCase());
+  const keyCombination = parseKeyCombination(keyToMatch).map(k => k.trim().toLowerCase());
 
   if (keyCombination.length === 1) {
     return pressedKey.toLowerCase() === keyToMatch.toLowerCase();
@@ -121,6 +117,29 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
   );
 
   useEventListener(['blur', 'contextmenu'], reset);
+
+  /*
+   * Sometimes the keyup event of a modifier never arrives (e.g. Chromium on macOS swallows it when the
+   * screenshot tool opens), so the modifier would stay pressed. Pointer and wheel events tell us which
+   * modifiers are actually pressed, so we use them to release the stale ones.
+   */
+  useEventListener(
+    ['pointerdown', 'wheel'],
+    (event: PointerEvent | WheelEvent) => {
+      pressedKeys.forEach((key) => {
+        if (isReleasedModifierKey(key, event)) {
+          pressedKeys.delete(key);
+        }
+      });
+
+      const filter = toValue(keyFilter);
+
+      if (isPressed.value && (typeof filter === 'string' || Array.isArray(filter)) && isReleasedKeyCode(filter, event)) {
+        reset();
+      }
+    },
+    { capture: true, passive: true },
+  );
 
   onKeyStroke(
     (...args) => currentFilter(...args),
