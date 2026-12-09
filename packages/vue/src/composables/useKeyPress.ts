@@ -5,7 +5,9 @@ import { onKeyStroke, useEventListener } from '@vueuse/core';
 import {
   hasReliableModifierState,
   isInputDOMNode,
+  isModifierKey,
   isReleasedKeyCode,
+  isReleasedModifierKey,
   parseKeyCombination,
   pressKey,
   releaseKey,
@@ -47,14 +49,22 @@ function wasModifierPressed(event: KeyboardEvent) {
   return event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 }
 
-// checks if the key matches the combination, `pressedKeys` must already contain the key on keydown and still contain it on keyup
-function isKeyMatch(pressedKey: string, keyCombination: string[], pressedKeys: Set<string>, isKeyUp: boolean) {
+/*
+ * checks if the key matches the combination, `pressedKeys` must already contain the key on keydown and still contain
+ * it on keyup. On keyup only the combinations that contain one of the released keys match.
+ */
+function isKeyMatch(pressedKey: string, keyCombination: string[], pressedKeys: Set<string>, releasedKeys: string[]) {
   if (keyCombination.length === 1) {
     return pressedKey === keyCombination[0];
   }
 
   // order-independent, size-guarded on keydown so e.g. 'Meta' alone doesn't match 'meta+a'
-  return (isKeyUp || keyCombination.length === pressedKeys.size) && keyCombination.every(key => pressedKeys.has(key));
+  const isReleased = releasedKeys.length > 0;
+
+  return (
+    (isReleased ? keyCombination.some(key => releasedKeys.includes(key)) : keyCombination.length === pressedKeys.size)
+    && keyCombination.every(key => pressedKeys.has(key))
+  );
 }
 
 function createKeyPredicate(
@@ -73,19 +83,17 @@ function createKeyPredicate(
 
     const keyOrCode = useKeyOrCode(event.code, keyFilter);
     const pressedKey = event[keyOrCode].toLowerCase();
-    const isKeyUp = event.type === 'keyup';
+    const releasedKeys = event.type === 'keyup' ? releaseKey(keysByCode, event.code, pressedKey) : [];
 
-    if (!isKeyUp) {
+    if (releasedKeys.length === 0) {
       pressKey(pressedKeys, keysByCode, event.code, pressedKey);
     }
 
     // if the keyFilter is an array of multiple keys, we need to check each possible key combination
-    const isMatch = keyCombinations.some(keyCombination => isKeyMatch(pressedKey, keyCombination, pressedKeys, isKeyUp));
+    const isMatch = keyCombinations.some(keyCombination => isKeyMatch(pressedKey, keyCombination, pressedKeys, releasedKeys));
 
     // we need to remove the key *after* checking for a match otherwise a combination like 'shift+a' would never get unmatched/reset
-    if (isKeyUp) {
-      releaseKey(keysByCode, event.code, pressedKey).forEach(key => pressedKeys.delete(key));
-    }
+    releasedKeys.forEach(key => pressedKeys.delete(key));
 
     return isMatch;
   };
@@ -193,10 +201,13 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
     (...args) => currentFilter(...args),
     (e) => {
       // macOS suppresses keyup for other keys while ⌘ (Meta) is held, leaving them stuck in `pressedKeys`;
-      // clear everything when Meta is released
+      // when Meta is released we only keep the modifiers that are still pressed
       if (e.key === 'Meta') {
-        pressedKeys.clear();
-        keysByCode.clear();
+        pressedKeys.forEach((key) => {
+          if (!isModifierKey(key) || isReleasedModifierKey(key, e)) {
+            pressedKeys.delete(key);
+          }
+        });
       }
 
       const actInsideInputWithModifier = toValue(options?.actInsideInputWithModifier) ?? true;

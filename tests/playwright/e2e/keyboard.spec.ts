@@ -155,6 +155,27 @@ test.describe('Keyboard', () => {
       await expect(page.getByTestId('combo-pressed')).toHaveText('false');
     });
 
+    test('releasing another key keeps a key pressed', async ({ page }) => {
+      await page.keyboard.down('Shift');
+      await page.keyboard.down('Meta');
+      await page.keyboard.up('Meta');
+      await expect(page.getByTestId('shift-pressed')).toHaveText('true');
+
+      await page.keyboard.up('Shift');
+      await expect(page.getByTestId('shift-pressed')).toHaveText('false');
+    });
+
+    test('releasing another key keeps a combination pressed', async ({ page }) => {
+      await page.keyboard.down('Shift');
+      await page.keyboard.down('Z');
+      await page.keyboard.press('x');
+      await expect(page.getByTestId('combo-pressed')).toHaveText('true');
+
+      await page.keyboard.up('Z');
+      await expect(page.getByTestId('combo-pressed')).toHaveText('false');
+      await page.keyboard.up('Shift');
+    });
+
     test('the second combination of a list gets released', async ({ page }) => {
       await page.keyboard.down('Control');
       await page.keyboard.down('z');

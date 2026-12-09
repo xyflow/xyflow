@@ -156,12 +156,19 @@ export function useKeyPress(
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
         const releasedKeys = releaseKey(keysByCode.current, event.code, event[keyOrCode]);
 
-        if (isMatchingKey(keyCodes, pressedKeys.current, true)) {
+        const isMatch = isMatchingKey(keyCodes, pressedKeys.current, true, releasedKeys);
+
+        if (isMatch) {
           setKeyPressed(false);
-          /*
-           * we keep modifiers that are still held down (e.g. 'Control' in 'Control+z'),
-           * so that pressing 'z' again triggers the combination again
-           */
+        }
+
+        /*
+         * After a combination we only keep the modifiers that are still pressed (e.g. 'Control' in 'Control+z'),
+         * so that pressing 'z' again triggers the combination again. We do the same after Meta, because macOS
+         * doesn't send keyup events for other keys while Meta is pressed, see:
+         * https://stackoverflow.com/questions/27380018/when-cmd-key-is-kept-pressed-keyup-is-not-triggered-for-any-other-key
+         */
+        if (isMatch || event.key === 'Meta') {
           pressedKeys.current.forEach((key) => {
             // we check the released key separately, e.g. 'ShiftLeft' is released while 'ShiftRight' is still pressed
             if (releasedKeys.includes(key) || !isModifierKey(key) || isReleasedModifierKey(key, event)) {
@@ -170,12 +177,6 @@ export function useKeyPress(
           });
         } else {
           releasedKeys.forEach((key) => pressedKeys.current.delete(key));
-        }
-
-        // fix for Mac: when cmd key is pressed, keyup is not triggered for any other key, see: https://stackoverflow.com/questions/27380018/when-cmd-key-is-kept-pressed-keyup-is-not-triggered-for-any-other-key
-        if (event.key === 'Meta') {
-          pressedKeys.current.clear();
-          keysByCode.current.clear();
         }
 
         modifierPressed.current = false;
@@ -228,15 +229,21 @@ function getKeyCodes(keyCode: KeyCode | null): [Array<Keys>, Keys] {
   return [[], []];
 }
 
-function isMatchingKey(keyCodes: Array<Keys>, pressedKeys: PressedKeys, isUp: boolean): boolean {
+function isMatchingKey(
+  keyCodes: Array<Keys>,
+  pressedKeys: PressedKeys,
+  isUp: boolean,
+  releasedKeys: Keys = []
+): boolean {
   return (
     keyCodes
       /*
-       * we only want to compare same sizes of keyCode definitions
-       * and pressed keys. When the user specified 'Meta' as a key somewhere
-       * this would also be truthy without this filter when user presses 'Meta' + 'r'
+       * On keydown we only want to compare same sizes of keyCode definitions and pressed keys. When the user
+       * specified 'Meta' as a key somewhere this would also be truthy without this filter when user presses 'Meta' + 'r'.
+       * On keyup only the combinations that contain the released key get released, e.g. releasing 'Meta' doesn't
+       * release 'Shift'.
        */
-      .filter((keys) => isUp || keys.length === pressedKeys.size)
+      .filter((keys) => (isUp ? keys.some((k) => releasedKeys.includes(k)) : keys.length === pressedKeys.size))
       /*
        * since we want to support multiple possibilities only one of the
        * combinations need to be part of the pressed keys
