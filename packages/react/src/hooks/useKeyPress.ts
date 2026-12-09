@@ -86,6 +86,12 @@ export function useKeyPress(
   const pressedKeys = useRef<PressedKeys>(new Set([]));
 
   /*
+   * the key value of a physical key can change while it is pressed, e.g. a held 'z' repeats as 'Z' when Shift
+   * gets pressed. We remember the last value per key code, so that we can replace or remove it.
+   */
+  const keysByCode = useRef(new Map<string, string>());
+
+  /*
    * keyCodes = array with single keys [['a']] or key combinations [['a', 's']]
    * keysToWatch = array with all keys flattened ['a', 'd', 'ShiftLeft']
    * used to check if we store event.code or event.key. When the code is in the list of keysToWatch
@@ -129,7 +135,18 @@ export function useKeyPress(
           return false;
         }
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
-        pressedKeys.current.add(event[keyOrCode]);
+        const key = event[keyOrCode];
+        const previousKey = keysByCode.current.get(event.code);
+
+        if (previousKey !== undefined && previousKey !== key) {
+          pressedKeys.current.delete(previousKey);
+        }
+
+        if (event.code) {
+          keysByCode.current.set(event.code, key);
+        }
+
+        pressedKeys.current.add(key);
 
         if (isMatchingKey(keyCodes, pressedKeys.current, false)) {
           const target = (event.composedPath?.()?.[0] || event.target) as Element | null;
@@ -145,6 +162,9 @@ export function useKeyPress(
 
       const upHandler = (event: KeyboardEvent) => {
         const keyOrCode = getKeyOrCode(event.code, keysToWatch);
+        // e.g. 'Z' was pressed while Shift was held, but 'z' gets released after Shift
+        const releasedKeys = [event[keyOrCode], keysByCode.current.get(event.code)];
+        keysByCode.current.delete(event.code);
 
         if (isMatchingKey(keyCodes, pressedKeys.current, true)) {
           setKeyPressed(false);
@@ -154,17 +174,18 @@ export function useKeyPress(
            */
           pressedKeys.current.forEach((key) => {
             // we check the released key separately, e.g. 'ShiftLeft' is released while 'ShiftRight' is still pressed
-            if (key === event[keyOrCode] || !isModifierKey(key) || isReleasedModifierKey(key, event)) {
+            if (releasedKeys.includes(key) || !isModifierKey(key) || isReleasedModifierKey(key, event)) {
               pressedKeys.current.delete(key);
             }
           });
         } else {
-          pressedKeys.current.delete(event[keyOrCode]);
+          releasedKeys.forEach((key) => key !== undefined && pressedKeys.current.delete(key));
         }
 
         // fix for Mac: when cmd key is pressed, keyup is not triggered for any other key, see: https://stackoverflow.com/questions/27380018/when-cmd-key-is-kept-pressed-keyup-is-not-triggered-for-any-other-key
         if (event.key === 'Meta') {
           pressedKeys.current.clear();
+          keysByCode.current.clear();
         }
 
         modifierPressed.current = false;
@@ -172,6 +193,7 @@ export function useKeyPress(
 
       const resetHandler = () => {
         pressedKeys.current.clear();
+        keysByCode.current.clear();
         setKeyPressed(false);
       };
 
