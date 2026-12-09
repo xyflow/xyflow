@@ -5,11 +5,9 @@ import { onKeyStroke, useEventListener } from '@vueuse/core';
 import {
   hasReliableModifierState,
   isInputDOMNode,
-  isMetaKey,
-  isModifierKey,
   isReleasedKeyCode,
-  isReleasedModifierKey,
   parseKeyCombination,
+  releaseStaleModifierKeys,
 } from '@xyflow/system';
 import { computed, shallowRef, toValue, watch } from 'vue';
 
@@ -47,12 +45,10 @@ function wasModifierPressed(event: KeyboardEvent) {
   return event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 }
 
-// checks if the key matches the filter, `pressedKeys` must already contain the key on keydown and still contain it on keyup
-function isKeyMatch(pressedKey: string, keyToMatch: string, pressedKeys: Set<string>, isKeyUp: boolean) {
-  const keyCombination = parseKeyCombination(keyToMatch).map(k => k.trim().toLowerCase());
-
+// checks if the key matches the combination, `pressedKeys` must already contain the key on keydown and still contain it on keyup
+function isKeyMatch(pressedKey: string, keyCombination: string[], pressedKeys: Set<string>, isKeyUp: boolean) {
   if (keyCombination.length === 1) {
-    return pressedKey === keyToMatch.toLowerCase();
+    return pressedKey === keyCombination[0];
   }
 
   // order-independent, size-guarded on keydown so e.g. 'Meta' alone doesn't match 'meta+a'
@@ -60,9 +56,11 @@ function isKeyMatch(pressedKey: string, keyToMatch: string, pressedKeys: Set<str
 }
 
 function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKeys): KeyPredicate {
-  const keyFilters = Array.isArray(keyFilter) ? keyFilter : [keyFilter];
+  const keyCombinations = (Array.isArray(keyFilter) ? keyFilter : [keyFilter]).map(key =>
+    parseKeyCombination(key).map(k => k.trim().toLowerCase()),
+  );
   // we only need to track the pressed keys if there is a combination like 'shift+a'
-  const hasCombination = keyFilters.some(key => parseKeyCombination(key).length > 1);
+  const hasCombination = keyCombinations.some(keyCombination => keyCombination.length > 1);
 
   return (event: KeyboardEvent) => {
     if (!event.code && !event.key) {
@@ -78,7 +76,7 @@ function createKeyPredicate(keyFilter: string | string[], pressedKeys: PressedKe
     }
 
     // if the keyFilter is an array of multiple keys, we need to check each possible key combination
-    const isMatch = keyFilters.some(key => isKeyMatch(pressedKey, key, pressedKeys, isKeyUp));
+    const isMatch = keyCombinations.some(keyCombination => isKeyMatch(pressedKey, keyCombination, pressedKeys, isKeyUp));
 
     // we need to remove the key *after* checking for a match otherwise a combination like 'shift+a' would never get unmatched/reset
     if (hasCombination && isKeyUp) {
@@ -134,26 +132,7 @@ export function useKeyPress(keyFilter: MaybeRefOrGetter<KeyFilter | boolean | nu
    * tells us which modifiers are actually pressed, so we use them to release the stale ones.
    */
   function releaseStaleModifiers(event: ModifierKeyState) {
-    let released = false;
-    let metaReleased = false;
-
-    pressedKeys.forEach((key) => {
-      if (isReleasedModifierKey(key, event)) {
-        pressedKeys.delete(key);
-        released = true;
-        metaReleased = metaReleased || isMetaKey(key);
-      }
-    });
-
-    // macOS doesn't send keyup events for other keys while Meta is pressed, so they are stale as well
-    if (metaReleased) {
-      pressedKeys.forEach((key) => {
-        if (!isModifierKey(key)) {
-          pressedKeys.delete(key);
-        }
-      });
-    }
-
+    const released = releaseStaleModifierKeys(pressedKeys, event);
     const filter = toValue(keyFilter);
     const isKeyCodeFilter = typeof filter === 'string' || Array.isArray(filter);
 

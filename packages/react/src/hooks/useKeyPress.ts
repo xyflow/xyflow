@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import {
   hasReliableModifierState,
   isInputDOMNode,
-  isMetaKey,
   isModifierKey,
   isReleasedModifierKey,
   parseKeyCombination,
+  releaseStaleModifierKeys,
   type KeyCode,
   type ModifierKeyState,
 } from '@xyflow/system';
@@ -106,26 +106,7 @@ export function useKeyPress(
        * tells us which modifiers are actually pressed, so we use them to release the stale ones.
        */
       const releaseStaleModifiers = (event: ModifierKeyState) => {
-        let changed = false;
-        let metaReleased = false;
-        pressedKeys.current.forEach((key) => {
-          if (isReleasedModifierKey(key, event)) {
-            pressedKeys.current.delete(key);
-            changed = true;
-            metaReleased = metaReleased || isMetaKey(key);
-          }
-        });
-
-        // macOS doesn't send keyup events for other keys while Meta is pressed, so they are stale as well
-        if (metaReleased) {
-          pressedKeys.current.forEach((key) => {
-            if (!isModifierKey(key)) {
-              pressedKeys.current.delete(key);
-            }
-          });
-        }
-
-        if (changed) {
+        if (releaseStaleModifierKeys(pressedKeys.current, event)) {
           setKeyPressed(isMatchingKey(keyCodes, pressedKeys.current, false));
         }
       };

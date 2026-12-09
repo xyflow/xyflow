@@ -64,6 +64,11 @@ const modifierFlags: Record<string, keyof ModifierKeyState> = {
 
 const modifierKeyRegex = /^(control|meta|shift|alt)(left|right)?$/i;
 
+// returns 'control', 'meta', 'shift' or 'alt' for a modifier key or code like 'ShiftLeft'
+function getModifier(key: string): string | undefined {
+  return key.match(modifierKeyRegex)?.[1].toLowerCase();
+}
+
 /**
  * Splits a key combination like 'Control+Shift+z' into its keys ['Control', 'Shift', 'z'].
  * A '+' can be used as a key as well, e.g. 'a++' becomes ['a', '+'].
@@ -89,16 +94,6 @@ export function isModifierKey(key: string): boolean {
 }
 
 /**
- * Checks if the key or code is the Meta key, e.g. 'Meta', 'MetaLeft' or 'meta'.
- * On macOS, other keys don't fire a keyup event while Meta is pressed.
- *
- * @internal
- */
-export function isMetaKey(key: string): boolean {
-  return /^meta(left|right)?$/i.test(key);
-}
-
-/**
  * Checks if the key (e.g. 'Shift', 'ShiftLeft' or 'shift') is a modifier that is not pressed according to the event.
  * Keyboard, mouse, pointer and wheel events all report the actual modifier state, so we can use this to release
  * modifiers whose keyup event never arrived (e.g. Chromium on macOS swallows it when the screenshot tool opens).
@@ -106,9 +101,40 @@ export function isMetaKey(key: string): boolean {
  * @internal
  */
 export function isReleasedModifierKey(key: string, event: ModifierKeyState): boolean {
-  const modifier = key.match(modifierKeyRegex)?.[1].toLowerCase();
+  const modifier = getModifier(key);
 
   return !!modifier && !event[modifierFlags[modifier]];
+}
+
+/**
+ * Removes the modifiers from the pressed keys that are not pressed according to the event, because their keyup
+ * event got lost. When Meta was released we remove the other keys as well, because macOS doesn't send keyup
+ * events for them while Meta is pressed.
+ *
+ * @internal
+ * @returns true if a modifier was released
+ */
+export function releaseStaleModifierKeys(pressedKeys: Set<string>, event: ModifierKeyState): boolean {
+  let released = false;
+  let metaReleased = false;
+
+  pressedKeys.forEach((key) => {
+    if (isReleasedModifierKey(key, event)) {
+      pressedKeys.delete(key);
+      released = true;
+      metaReleased = metaReleased || getModifier(key) === 'meta';
+    }
+  });
+
+  if (metaReleased) {
+    pressedKeys.forEach((key) => {
+      if (!isModifierKey(key)) {
+        pressedKeys.delete(key);
+      }
+    });
+  }
+
+  return released;
 }
 
 /**

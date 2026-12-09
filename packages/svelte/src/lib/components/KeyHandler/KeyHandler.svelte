@@ -57,23 +57,19 @@
    * The modifier list is an "or" of "and" groups, e.g. ['ctrl', ['meta', 'shift']] becomes ['Control+a', 'Meta+Shift+a']
    */
   function getKeyCombinations(key: KeyDefinition): string[] {
-    if (
-      !isKeyObject(key) ||
-      !key.modifier ||
-      key.modifier === 'none' ||
-      (Array.isArray(key.modifier) && key.modifier.length === 0)
-    ) {
+    const modifier = isKeyObject(key) && key.modifier !== 'none' ? key.modifier : null;
+    const groups = !modifier ? [] : Array.isArray(modifier) ? modifier : [modifier];
+
+    if (groups.length === 0) {
       return [getKeyString(key)];
     }
-
-    const groups = Array.isArray(key.modifier) ? key.modifier : [key.modifier];
 
     return groups.map((group) => {
       const modifiers = (Array.isArray(group) ? group : [group])
         .map((modifier) => modifierKeys[modifier])
         .filter(Boolean);
 
-      return [...modifiers, key.key].join('+');
+      return [...modifiers, getKeyString(key)].join('+');
     });
   }
 
@@ -106,11 +102,7 @@
     key: KeyDefinition | KeyDefinition[] | null | undefined,
     event: ModifierKeyState
   ) {
-    if (key === null || key === undefined) {
-      return false;
-    }
-
-    const keys = Array.isArray(key) ? key : [key];
+    const keys = key === null || key === undefined ? [] : Array.isArray(key) ? key : [key];
 
     return isReleasedKeyCode(keys.flatMap(getKeyCombinations), event);
   }

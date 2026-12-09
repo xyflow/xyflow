@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasReliableModifierState, isMetaKey, isModifierKey, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination } from './dom';
+import { hasReliableModifierState, isModifierKey, isReleasedKeyCode, isReleasedModifierKey, parseKeyCombination, releaseStaleModifierKeys } from './dom';
 
 const noModifiers = { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
 
@@ -82,16 +82,25 @@ describe('hasReliableModifierState', () => {
   });
 });
 
-describe('isMetaKey', () => {
-  it('detects Meta keys and codes', () => {
-    expect(isMetaKey('Meta')).toBe(true);
-    expect(isMetaKey('MetaLeft')).toBe(true);
-    expect(isMetaKey('meta')).toBe(true);
+describe('releaseStaleModifierKeys', () => {
+  it('removes released modifiers and keeps pressed ones', () => {
+    const pressedKeys = new Set(['Shift', 'Control', 'z']);
+
+    expect(releaseStaleModifierKeys(pressedKeys, { ...noModifiers, ctrlKey: true })).toBe(true);
+    expect([...pressedKeys]).toEqual(['Control', 'z']);
   });
 
-  it('ignores other keys', () => {
-    expect(isMetaKey('Shift')).toBe(false);
-    expect(isMetaKey('m')).toBe(false);
-    expect(isMetaKey('MetaKey')).toBe(false);
+  it('removes the other keys when Meta was released', () => {
+    const pressedKeys = new Set(['shift', 'metaleft', 'x']);
+
+    expect(releaseStaleModifierKeys(pressedKeys, { ...noModifiers, shiftKey: true })).toBe(true);
+    expect([...pressedKeys]).toEqual(['shift']);
+  });
+
+  it('returns false when nothing was released', () => {
+    const pressedKeys = new Set(['Meta', 'a']);
+
+    expect(releaseStaleModifierKeys(pressedKeys, { ...noModifiers, metaKey: true })).toBe(false);
+    expect([...pressedKeys]).toEqual(['Meta', 'a']);
   });
 });
