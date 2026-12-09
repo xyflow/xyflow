@@ -19,6 +19,7 @@
 		'handle-connect',
 		'interaction',
 		'intersections',
+		'key-handler',
 		'node-toolbar',
 		'node-resizer',
 		'overview',

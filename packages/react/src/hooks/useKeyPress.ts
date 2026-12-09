@@ -95,6 +95,13 @@ export function useKeyPress(
    */
   const [keyCodes, keysToWatch] = getKeyCodes(keyCode);
 
+  /*
+   * an inline array like useKeyPress(['Meta+z', 'Control+z']) is a new array on every render. We use a string
+   * as the effect dependency, because re-adding the listeners while a keydown event is dispatched (e.g. another
+   * useKeyPress in the same component updated its state) would make us miss that event.
+   */
+  const keyCodeKey = Array.isArray(keyCode) ? JSON.stringify(keyCode) : keyCode;
+
   useEffect(() => {
     const target = options?.target ?? defaultDoc;
     const actInsideInputWithModifier = options?.actInsideInputWithModifier ?? true;
@@ -190,7 +197,7 @@ export function useKeyPress(
         );
       };
     }
-  }, [keyCode, setKeyPressed]);
+  }, [keyCodeKey, setKeyPressed]);
 
   return keyPressed;
 }

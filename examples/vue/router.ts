@@ -150,6 +150,10 @@ export const routes: RouterOptions['routes'] = [
     path: '/shadow-dom',
     component: () => import('./src/ShadowDom/ShadowDomExample.vue'),
   },
+  {
+    path: '/use-key-press',
+    component: () => import('./src/UseKeyPress/UseKeyPressExample.vue'),
+  },
 ];
 
 // routes exercised by the Playwright suite (tests/playwright) — kept out of `routes` so they don't
