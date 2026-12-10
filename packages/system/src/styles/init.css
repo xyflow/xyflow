@@ -329,6 +329,7 @@ svg.xy-flow__connectionline {
   background: var(--xy-attribution-background-color, var(--xy-attribution-background-color-default));
   padding: 2px 3px;
   margin: 0;
+  user-select: none;
 
   a {
     text-decoration: none;
