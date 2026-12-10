@@ -180,6 +180,28 @@ test.describe('View props', () => {
       expect(await getWheelDefaultPrevented(page)).toEqual([false]);
       expect((await getTransform(page.locator(VIEWPORT))).scale).toBe(1);
     });
+
+    // WebKit doesn't scroll the page for wheel events over an element with a non-passive wheel listener
+    // when the root sets `overscroll-behavior-y: none`, even if the listener never calls preventDefault().
+    // The flow must not bind its wheel listener when no wheel interaction is enabled. See #6199.
+    test('lets the page scroll with an overscroll-behavior root when no wheel interaction is enabled', async ({
+      page,
+    }) => {
+      await gotoViewProps(page, 'prevent-scrolling-no-wheel');
+
+      await page.addStyleTag({ content: 'html { overscroll-behavior-y: none; }' });
+      await page.evaluate(() => {
+        const spacer = document.createElement('div');
+        spacer.style.height = '2000px';
+        document.body.appendChild(spacer);
+      });
+
+      await page.locator(PANE).hover();
+      await page.mouse.wheel(0, 200);
+
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      expect((await getTransform(page.locator(VIEWPORT))).scale).toBe(1);
+    });
   });
 
   test.describe('attributionPosition', () => {
