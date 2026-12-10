@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { FRAMEWORK } from './constants';
 
 test.describe('Intersection helpers', () => {
-  test.skip(FRAMEWORK !== 'react', 'React useReactFlow regression test');
-
   test('does not report nodes without a size as intersecting', async ({ page }) => {
     await page.goto('/tests/generic/nodes/intersections');
     await expect(page.locator(`.${FRAMEWORK}-flow__node[data-id="target"]`)).toBeVisible();

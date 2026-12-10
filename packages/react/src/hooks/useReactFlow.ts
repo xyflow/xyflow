@@ -3,6 +3,7 @@ import {
   getElementsToRemove,
   getNodesBounds,
   getOverlappingArea,
+  isRectFullyOverlapped,
   isRectObject,
   nodeToRect,
   RemoveChange,
@@ -28,12 +29,6 @@ import type {
 } from '../types';
 
 const selector = (s: ReactFlowState) => !!s.panZoom;
-
-// a rect without an area (e.g. a hidden or not yet measured node) can't be covered by an overlap
-const isFullyOverlapped = (overlappingArea: number, rect: Rect) => {
-  const area = rect.width * rect.height;
-  return area > 0 && overlappingArea >= area;
-};
 
 /**
  * This hook returns a ReactFlowInstance that can be used to update nodes and edges, manipulate the viewport, or query the current state of the flow.
@@ -233,8 +228,8 @@ export function useReactFlow<NodeType extends Node = Node, EdgeType extends Edge
 
         return (
           partiallyVisible ||
-          isFullyOverlapped(overlappingArea, currNodeRect) ||
-          isFullyOverlapped(overlappingArea, nodeRect)
+          isRectFullyOverlapped(overlappingArea, currNodeRect) ||
+          isRectFullyOverlapped(overlappingArea, nodeRect)
         );
       }) as NodeType[];
     },
@@ -250,7 +245,7 @@ export function useReactFlow<NodeType extends Node = Node, EdgeType extends Edge
       const partiallyVisible = partially && overlappingArea > 0;
 
       return (
-        partiallyVisible || isFullyOverlapped(overlappingArea, area) || isFullyOverlapped(overlappingArea, nodeRect)
+        partiallyVisible || isRectFullyOverlapped(overlappingArea, area) || isRectFullyOverlapped(overlappingArea, nodeRect)
       );
     },
     updateNode,
