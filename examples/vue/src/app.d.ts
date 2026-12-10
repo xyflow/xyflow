@@ -19,6 +19,8 @@ declare global {
     backgroundProps?: BackgroundProps;
     controlsProps?: ControlsProps;
     minimapProps?: MiniMapProps;
+    /** global CSS that is added to the page, e.g. to make the page itself scrollable */
+    css?: string;
   }
 }
 

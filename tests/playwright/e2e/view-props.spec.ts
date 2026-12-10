@@ -181,26 +181,46 @@ test.describe('View props', () => {
       expect((await getTransform(page.locator(VIEWPORT))).scale).toBe(1);
     });
 
-    // WebKit doesn't scroll the page for wheel events over an element with a non-passive wheel listener
+    // Safari doesn't scroll the page for wheel events over an element with a non-passive wheel listener
     // when the root sets `overscroll-behavior-y: none`, even if the listener never calls preventDefault().
     // The flow must not bind its wheel listener when no wheel interaction is enabled. See #6199.
-    test('lets the page scroll with an overscroll-behavior root when no wheel interaction is enabled', async ({
+    //
+    // Playwright's WebKit can't be used to test this: with an `overscroll-behavior-y: none` root it never
+    // scrolls the page on `mouse.wheel`, even without any wheel listener. So we inspect the bound listeners
+    // through the Chrome DevTools Protocol instead.
+    async function getNonPassiveWheelListenerCount(page: Page) {
+      const cdp = await page.context().newCDPSession(page);
+      const { result } = await cdp.send('Runtime.evaluate', {
+        expression: `document.querySelector('.${FRAMEWORK}-flow')`,
+      });
+      const { listeners } = await cdp.send('DOMDebugger.getEventListeners', {
+        objectId: result.objectId!,
+        depth: -1,
+        pierce: true,
+      });
+      await cdp.detach();
+
+      return listeners.filter((listener) => listener.type === 'wheel' && !listener.passive).length;
+    }
+
+    test('binds a non-passive wheel listener by default', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'uses the Chrome DevTools Protocol');
+
+      await page.goto('/tests/generic/pane/general');
+      await expect(page.locator(NODE).first()).toBeVisible();
+
+      expect(await getNonPassiveWheelListenerCount(page)).toBeGreaterThan(0);
+    });
+
+    test('does not bind a non-passive wheel listener when no wheel interaction is enabled', async ({
       page,
+      browserName,
     }) => {
+      test.skip(browserName !== 'chromium', 'uses the Chrome DevTools Protocol');
+
       await gotoViewProps(page, 'prevent-scrolling-no-wheel');
 
-      await page.addStyleTag({ content: 'html { overscroll-behavior-y: none; }' });
-      await page.evaluate(() => {
-        const spacer = document.createElement('div');
-        spacer.style.height = '2000px';
-        document.body.appendChild(spacer);
-      });
-
-      await page.locator(PANE).hover();
-      await page.mouse.wheel(0, 200);
-
-      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-      expect((await getTransform(page.locator(VIEWPORT))).scale).toBe(1);
+      expect(await getNonPassiveWheelListenerCount(page)).toBe(0);
     });
   });
 
