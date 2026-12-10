@@ -544,9 +544,9 @@ export type SvelteFlowProps<
     onselectiondrag?: OnSelectionDrag<NodeType>;
     /** This event handler gets called when a user stops dragging a selection box. */
     onselectiondragstop?: OnSelectionDrag<NodeType>;
-    /** This event handler gets called when the user starts to drag a selection box */
+    /** This event handler gets called when a user starts drawing a selection box on the pane. */
     onselectionstart?: (event: PointerEvent) => void;
-    /** This event handler gets called when the user finishes dragging a selection box */
+    /** This event handler gets called when a user finishes drawing a selection box on the pane. */
     onselectionend?: (event: PointerEvent) => void;
     /**
      * Configuration for customizable labels, descriptions, and UI text. Provided keys will override the corresponding defaults.
