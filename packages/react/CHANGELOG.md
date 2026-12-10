@@ -1,5 +1,53 @@
 # @xyflow/react
 
+## 13.1.0
+
+### Minor Changes
+
+- [#6161](https://github.com/xyflow/xyflow/pull/6161) [`02f4363`](https://github.com/xyflow/xyflow/commit/02f4363784b07df229ce303a3c14a4702af4b254) - Add `width` and `height` props to `<MiniMap />` to set its size in pixels.
+
+- [#6194](https://github.com/xyflow/xyflow/pull/6194) [`bf2d498`](https://github.com/xyflow/xyflow/commit/bf2d498bfaed01dfde78462a5726b1f5777a7142) - Add `useEdgesData` hook to subscribe to the `data` of one or more edges.
+
+### Patch Changes
+
+- [#6200](https://github.com/xyflow/xyflow/pull/6200) [`27d0693`](https://github.com/xyflow/xyflow/commit/27d06935f874a803adcac4c11b61e338ce591a75) - Use `node.a11yDescription.default` when keyboard support is on and `node.a11yDescription.keyboardDisabled` only when `disableKeyboardA11y` is set.
+  If you set your node description on `node.a11yDescription.keyboardDisabled` to work around this, move it to `node.a11yDescription.default`.
+
+- [#6188](https://github.com/xyflow/xyflow/pull/6188) [`cfe019e`](https://github.com/xyflow/xyflow/commit/cfe019ed36b4742bd810005099948d36dcc7e579) - Prevent attribution text from being included in text selections.
+
+- [#6165](https://github.com/xyflow/xyflow/pull/6165) [`2ca829e`](https://github.com/xyflow/xyflow/commit/2ca829e5ec164397967595f9ede98eac91293d80) - Apply negative `offset` values in `<Background />`.
+
+- [#6175](https://github.com/xyflow/xyflow/pull/6175) [`e61df01`](https://github.com/xyflow/xyflow/commit/e61df016052ce2ab34b53689eafc20fe8c5fba10) - Stop auto-panning when dragged nodes reach their `extent` or `nodeExtent`.
+
+- [#6164](https://github.com/xyflow/xyflow/pull/6164) [`6c2127a`](https://github.com/xyflow/xyflow/commit/6c2127a3d85fd88b2f817b9a13fd305ce4d2e8ef) - Do not report nodes without a size (e.g. hidden or not yet measured nodes) as intersecting in `getIntersectingNodes` and `isNodeIntersecting`.
+
+- [#6161](https://github.com/xyflow/xyflow/pull/6161) [`a72f2ab`](https://github.com/xyflow/xyflow/commit/a72f2abbb6bd72ca5605010585d50281b9ba1aca) - Support string values like `'240px'` for `width` and `height` in the `style` of `<MiniMap />`.
+
+- [#6162](https://github.com/xyflow/xyflow/pull/6162) [`181a0b6`](https://github.com/xyflow/xyflow/commit/181a0b6012d1485f5fe4cdf445c77a33182e3fb2) - Update the position of a child node with `expandParent` when it is resized to `0` on the x or y axis with `<NodeResizer />`.
+
+- [#6203](https://github.com/xyflow/xyflow/pull/6203) [`b08b588`](https://github.com/xyflow/xyflow/commit/b08b5880aebbd376befb4b8ca2bdf15bfd303508) - Release modifier keys like `Shift` or `Meta` that got stuck because the browser never sent their `keyup` event, e.g. after using the macOS screenshot shortcuts in Chrome.
+
+- [#6202](https://github.com/xyflow/xyflow/pull/6202) [`31e23d4`](https://github.com/xyflow/xyflow/commit/31e23d4db7cb636818766ca3bda053e5fe6330d3) - Scroll the page with a mouse wheel over the flow in Safari when `zoomOnScroll`, `zoomOnPinch` and `panOnScroll` are disabled and `preventScrolling` is `false`. In this setup a pinch gesture over the flow now zooms the page.
+
+- [#6186](https://github.com/xyflow/xyflow/pull/6186) [`8633276`](https://github.com/xyflow/xyflow/commit/8633276e4bf59df0878f818e4ea852bfd39549d5) - Restore node selection and click callbacks when a flow is rendered inside a shadow root.
+
+- [#6175](https://github.com/xyflow/xyflow/pull/6175) [`e61df01`](https://github.com/xyflow/xyflow/commit/e61df016052ce2ab34b53689eafc20fe8c5fba10) - Stop the viewport from auto-panning after the dragged node or selection is deleted.
+
+- [#5750](https://github.com/xyflow/xyflow/pull/5750) [`e1d3718`](https://github.com/xyflow/xyflow/commit/e1d371866987de141659072c10d04ee814d62fc1) - Keep a handle with `isConnectableEnd` set to `false` clickable while it's the start of a click connection, prevent a connection drag ending on the same handle from starting a click connection, and align `isConnectableStart` and `isConnectableEnd` behavior across libraries.
+
+- [#6203](https://github.com/xyflow/xyflow/pull/6203) [`1fed16d`](https://github.com/xyflow/xyflow/commit/1fed16d80dab7809f2974852ba81eb44087ac990) - Fix key combinations in `useKeyPress`:
+  
+  - Trigger a combination again when its key is pressed again, e.g. `z` while holding `Control` or `Meta`.
+  - Don't miss key presses when the key codes are passed as an inline array, e.g. `useKeyPress(['Shift+Z', 'Control+z'])`.
+  - Don't get stuck when the value of a held key changes, e.g. a held `z` that repeats as `Z` after pressing `Shift`.
+  - Only release the keys and combinations that contain the released key, e.g. releasing `Meta` keeps `useKeyPress('Shift')` pressed and releasing `Space` keeps `useKeyPress(['Shift', 'Space'])` pressed while `Shift` is held.
+
+- [#6169](https://github.com/xyflow/xyflow/pull/6169) [`6f85128`](https://github.com/xyflow/xyflow/commit/6f85128ccb3977f01fceb9b174fd0ed53a28a9c3) - Return `null` from `useNodesData` when no node id is passed, as in v12.
+
+- [#6159](https://github.com/xyflow/xyflow/pull/6159) [`4c4eb80`](https://github.com/xyflow/xyflow/commit/4c4eb80ee6ee93f649f51c904febfebad4aae7a6) - Stop calling `useOnViewportChange` handlers after the component using the hook unmounts.
+- Updated dependencies [[`27d0693`](https://github.com/xyflow/xyflow/commit/27d06935f874a803adcac4c11b61e338ce591a75), [`cfe019e`](https://github.com/xyflow/xyflow/commit/cfe019ed36b4742bd810005099948d36dcc7e579), [`e61df01`](https://github.com/xyflow/xyflow/commit/e61df016052ce2ab34b53689eafc20fe8c5fba10), [`6c2127a`](https://github.com/xyflow/xyflow/commit/6c2127a3d85fd88b2f817b9a13fd305ce4d2e8ef), [`a72f2ab`](https://github.com/xyflow/xyflow/commit/a72f2abbb6bd72ca5605010585d50281b9ba1aca), [`b08b588`](https://github.com/xyflow/xyflow/commit/b08b5880aebbd376befb4b8ca2bdf15bfd303508), [`31e23d4`](https://github.com/xyflow/xyflow/commit/31e23d4db7cb636818766ca3bda053e5fe6330d3), [`8633276`](https://github.com/xyflow/xyflow/commit/8633276e4bf59df0878f818e4ea852bfd39549d5), [`e61df01`](https://github.com/xyflow/xyflow/commit/e61df016052ce2ab34b53689eafc20fe8c5fba10), [`e1d3718`](https://github.com/xyflow/xyflow/commit/e1d371866987de141659072c10d04ee814d62fc1), [`bf2d498`](https://github.com/xyflow/xyflow/commit/bf2d498bfaed01dfde78462a5726b1f5777a7142)]:
+  - @xyflow/system@1.0.2
+
 ## 13.0.3
 ### Patch Changes
 
