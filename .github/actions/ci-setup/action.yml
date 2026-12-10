@@ -20,7 +20,6 @@ runs:
       with:
         # https://github.com/changesets/changesets/issues/2115
         node-version: '24.16.0'
-        registry-url: 'https://registry.npmjs.org'
         package-manager-cache: ${{ inputs.package-manager-cache }}
     - name: Install dependencies
       run: pnpm install
