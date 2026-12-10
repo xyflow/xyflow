@@ -1,4 +1,6 @@
 export default {
+  // makes the page itself scrollable, with an overscroll-behavior root (see #6199)
+  css: 'html { overscroll-behavior-y: none; } body::after { content: ""; display: block; height: 2000px; }',
   flowProps: {
     preventScrolling: false,
     zoomOnScroll: false,

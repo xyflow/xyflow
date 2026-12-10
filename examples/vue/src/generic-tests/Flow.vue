@@ -21,6 +21,8 @@ function onConnect(connection: Connection) {
 
 <template>
   <div class="generic-test-flow">
+    <!-- `<style>` can't be used directly in a template -->
+    <component :is="'style'" v-if="flowConfig.css">{{ flowConfig.css }}</component>
     <!-- fixed id so generated marker ids are deterministic (`1__…`); Vue Flow otherwise defaults to a random `useId()` -->
     <VueFlow
       id="1"

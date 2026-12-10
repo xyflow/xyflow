@@ -19,6 +19,12 @@
 	const flowProps: SvelteFlowProps = { ...flowConfig.flowProps };
 </script>
 
+<svelte:head>
+	{#if flowConfig.css}
+		{@html `<style>${flowConfig.css}</style>`}
+	{/if}
+</svelte:head>
+
 <SvelteFlow {...flowProps} bind:nodes bind:edges>
 	{#if flowConfig.panelProps}
 		<Panel {...flowConfig.panelProps}>

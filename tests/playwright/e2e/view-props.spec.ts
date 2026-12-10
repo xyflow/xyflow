@@ -187,14 +187,8 @@ test.describe('View props', () => {
     test('lets the page scroll with an overscroll-behavior root when no wheel interaction is enabled', async ({
       page,
     }) => {
+      // the example's `css` makes the page scrollable and sets `overscroll-behavior-y: none` on the root
       await gotoViewProps(page, 'prevent-scrolling-no-wheel');
-
-      await page.addStyleTag({ content: 'html { overscroll-behavior-y: none; }' });
-      await page.evaluate(() => {
-        const spacer = document.createElement('div');
-        spacer.style.height = '2000px';
-        document.body.appendChild(spacer);
-      });
 
       await page.locator(PANE).hover();
       await page.mouse.wheel(0, 200);
