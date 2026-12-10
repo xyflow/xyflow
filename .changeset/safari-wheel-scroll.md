@@ -5,4 +5,4 @@
 '@xyflow/vue': patch
 ---
 
-Only bind the non-passive wheel listener when a wheel gesture is enabled, so a mouse wheel scrolls the page in Safari when `zoomOnScroll`, `panOnScroll` and `zoomOnPinch` are disabled and `preventScrolling` is `false`.
+Scroll the page with a mouse wheel over the flow in Safari when `zoomOnScroll`, `zoomOnPinch` and `panOnScroll` are disabled and `preventScrolling` is `false`. In this setup a pinch gesture over the flow now zooms the page.
