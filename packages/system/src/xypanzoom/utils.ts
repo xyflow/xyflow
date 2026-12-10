@@ -31,22 +31,6 @@ export const isLeftClickPan = (panOnDrag: boolean | number[]) =>
 export const isRightClickPan = (panOnDrag: boolean | number[], usedButton: number) =>
   usedButton === 2 && Array.isArray(panOnDrag) && panOnDrag.includes(2);
 
-/*
- * d3-zoom installs a non-passive wheel listener, which keeps WebKit from scrolling the page for
- * wheel events over the pane. Only bind it when a wheel gesture is actually handled.
- */
-export const shouldHandleWheel = ({
-  panOnScroll,
-  zoomOnScroll,
-  zoomOnPinch,
-  preventScrolling,
-}: {
-  panOnScroll: boolean;
-  zoomOnScroll: boolean;
-  zoomOnPinch: boolean;
-  preventScrolling: boolean;
-}) => panOnScroll || zoomOnScroll || zoomOnPinch || preventScrolling;
-
 // taken from d3-ease: https://github.com/d3/d3-ease/blob/main/src/cubic.js
 const defaultEase = (t: number) => ((t *= 2) <= 1 ? t * t * t : (t -= 2) * t * t + 2) / 2;
 
