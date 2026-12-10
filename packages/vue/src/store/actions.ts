@@ -19,6 +19,7 @@ import {
   getSelectionChanges,
   handleExpandParent,
   initialConnection,
+  isRectFullyOverlapped,
   isRectObject,
   NodeChangeset,
   nodeToRect,
@@ -631,8 +632,8 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
 
       if (
         partiallyVisible
-        || overlappingArea >= currNodeRect.width * currNodeRect.height
-        || overlappingArea >= Number(nodeRect.width) * Number(nodeRect.height)
+        || isRectFullyOverlapped(overlappingArea, currNodeRect)
+        || isRectFullyOverlapped(overlappingArea, nodeRect)
       ) {
         intersections.push(n);
       }
@@ -653,8 +654,8 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
 
     return (
       partiallyVisible
-      || overlappingArea >= area.width * area.height
-      || overlappingArea >= Number(nodeRect.width) * Number(nodeRect.height)
+      || isRectFullyOverlapped(overlappingArea, area)
+      || isRectFullyOverlapped(overlappingArea, nodeRect)
     );
   };
 

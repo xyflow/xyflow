@@ -3,6 +3,7 @@ import {
   getElementsToRemove,
   getNodesBounds,
   getOverlappingArea,
+  isRectFullyOverlapped,
   isRectObject,
   nodeToRect,
   RemoveChange,
@@ -227,8 +228,8 @@ export function useReactFlow<NodeType extends Node = Node, EdgeType extends Edge
 
         return (
           partiallyVisible ||
-          overlappingArea >= currNodeRect.width * currNodeRect.height ||
-          overlappingArea >= nodeRect.width * nodeRect.height
+          isRectFullyOverlapped(overlappingArea, currNodeRect) ||
+          isRectFullyOverlapped(overlappingArea, nodeRect)
         );
       }) as NodeType[];
     },
@@ -244,9 +245,7 @@ export function useReactFlow<NodeType extends Node = Node, EdgeType extends Edge
       const partiallyVisible = partially && overlappingArea > 0;
 
       return (
-        partiallyVisible ||
-        overlappingArea >= area.width * area.height ||
-        overlappingArea >= nodeRect.width * nodeRect.height
+        partiallyVisible || isRectFullyOverlapped(overlappingArea, area) || isRectFullyOverlapped(overlappingArea, nodeRect)
       );
     },
     updateNode,

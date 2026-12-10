@@ -146,6 +146,16 @@ export const getRectsOverlappingArea = (
 export const getOverlappingArea = (rectA: Rect, rectB: Rect): number =>
   getRectsOverlappingArea(rectA.x, rectA.y, rectA.width, rectA.height, rectB.x, rectB.y, rectB.width, rectB.height);
 
+/**
+ * Checks if an overlap covers the whole rect. A rect without an area (e.g. a hidden
+ * or not yet measured node) is never fully overlapped.
+ * @internal
+ */
+export const isRectFullyOverlapped = (overlappingArea: number, rect: Rect): boolean => {
+  const area = rect.width * rect.height;
+  return area > 0 && overlappingArea >= area;
+};
+
 export const isRectObject = (obj: unknown): obj is Rect => {
   if (typeof obj !== 'object' || obj === null) {
     return false;
