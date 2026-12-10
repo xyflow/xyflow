@@ -146,6 +146,14 @@ export const routes: RouterOptions['routes'] = [
     path: '/confirm-delete',
     component: () => import('./src/ConfirmDelete/ConfirmDeleteExample.vue'),
   },
+  {
+    path: '/shadow-dom',
+    component: () => import('./src/ShadowDom/ShadowDomExample.vue'),
+  },
+  {
+    path: '/use-key-press',
+    component: () => import('./src/UseKeyPress/UseKeyPressExample.vue'),
+  },
 ];
 
 // routes exercised by the Playwright suite (tests/playwright) — kept out of `routes` so they don't
@@ -159,6 +167,11 @@ const testRoutes: RouterOptions['routes'] = [
   {
     path: '/examples/color-mode',
     component: () => import('./src/ColorMode/ColorModeExample.vue'),
+    meta: { blank: true },
+  },
+  {
+    path: '/examples/shadow-dom',
+    component: () => import('./src/ShadowDom/ShadowDomExample.vue'),
     meta: { blank: true },
   },
   {

@@ -63,6 +63,7 @@ export type IsValidParams<NodeType extends NodeBase = NodeBase, EdgeType extends
 export type XYHandleInstance = {
   onPointerDown: (event: MouseEvent | TouchEvent, params: OnPointerDownParams) => void;
   isValid: (event: MouseEvent | TouchEvent, params: IsValidParams) => Result;
+  isClickAfterConnectionDrag: (handleDomNode: Element) => boolean;
 };
 
 export type Result = {

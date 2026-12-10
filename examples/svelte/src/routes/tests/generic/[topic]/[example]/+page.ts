@@ -1,9 +1,13 @@
 import { error } from '@sveltejs/kit';
 
-const flowConfigs = import.meta.glob<FlowConfig>('/src/generic-tests/**/*.ts', {
-	eager: true,
-	import: 'default'
-});
+// {topic}/components holds helpers for the flows, not flow configs
+const flowConfigs = import.meta.glob<FlowConfig>(
+	['/src/generic-tests/**/*.ts', '!/src/generic-tests/*/components/**'],
+	{
+		eager: true,
+		import: 'default'
+	}
+);
 
 /** @type {import('./$types').PageLoad} */
 export function load({ params }) {

@@ -89,7 +89,7 @@ export type MiniMapProps<NodeType extends Node = Node> = Omit<HTMLAttributes<SVG
   inversePan?: boolean;
   /**
    * Step size for zooming in/out on minimap.
-   * @default 10
+   * @default 1
    */
   zoomStep?: number;
   /**
@@ -97,6 +97,16 @@ export type MiniMapProps<NodeType extends Node = Node> = Omit<HTMLAttributes<SVG
    * @default 5
    */
   offsetScale?: number;
+  /**
+   * Width of the minimap in pixels. Takes precedence over `style.width`.
+   * @default 200
+   */
+  width?: number;
+  /**
+   * Height of the minimap in pixels. Takes precedence over `style.height`.
+   * @default 150
+   */
+  height?: number;
 };
 
 export type MiniMapNodes<NodeType extends Node = Node> = Pick<

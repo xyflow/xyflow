@@ -1,7 +1,7 @@
 import type { DistributivePick } from '@xyflow/system';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
 import type { InternalNode, Node } from '../types';
-import { shallowNodeData } from '@xyflow/system';
+import { getElementsData, shallowElementData } from '@xyflow/system';
 import { computed, toValue } from 'vue';
 import { warn } from '../utils';
 import { useVueFlow } from './useVueFlow';
@@ -28,31 +28,11 @@ export function useNodesData(_nodeIds: any): any {
 
   return computed<NodeData<Node> | NodeData<Node>[] | null>({
     get(prev) {
-      const nodeIds = toValue(_nodeIds);
-
-      let next: NodeData<Node> | NodeData<Node>[] | null;
-
-      if (!Array.isArray(nodeIds)) {
-        const node = getNode(nodeIds);
-        next = node ? { id: node.id, type: node.type, data: node.data } : null;
-      }
-      else {
-        const data: NodeData<Node>[] = [];
-
-        for (const nodeId of nodeIds) {
-          const node = getNode(nodeId);
-
-          if (node) {
-            data.push({ id: node.id, type: node.type, data: node.data });
-          }
-        }
-
-        next = data;
-      }
+      const next = getElementsData(toValue(_nodeIds), getNode) as NodeData<Node> | NodeData<Node>[] | null;
 
       // keep the previous val when the shallow `{ id, type, data }` shape is unchanged,
       // so consumers don't re-run on unrelated node updates like position or selection
-      return prev != null && shallowNodeData(next, prev) ? prev : next;
+      return prev != null && shallowElementData(next, prev) ? prev : next;
     },
     set() {
       warn('You are trying to set node data via useNodesData. This is not supported.');

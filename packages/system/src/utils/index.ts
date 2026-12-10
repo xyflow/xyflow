@@ -10,5 +10,5 @@ export * from './node-toolbar';
 export * from './edge-toolbar';
 export * from './store';
 export * from './types';
-export * from './shallow-node-data';
+export * from './elements-data';
 export * from './subflows';

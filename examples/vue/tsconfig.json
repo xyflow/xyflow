@@ -18,7 +18,8 @@
     "types": ["vite/client"]
   },
   "vueCompilerOptions": {
-    "strictTemplates": true
+    "strictTemplates": true,
+    "dataAttributes": ["data-*"]
   },
   "exclude": ["node_modules", "dist", "vite.config.ts"]
 }
