@@ -198,7 +198,9 @@ export interface ReactFlowProps<NodeType extends Node = Node, EdgeType extends E
   onSelectionDrag?: SelectionDragHandler<NodeType>;
   /** This event handler gets called when a user stops dragging a selection box. */
   onSelectionDragStop?: SelectionDragHandler<NodeType>;
+  /** This event handler gets called when a user starts drawing a selection box on the pane. */
   onSelectionStart?: (event: ReactMouseEvent) => void;
+  /** This event handler gets called when a user finishes drawing a selection box on the pane. */
   onSelectionEnd?: (event: ReactMouseEvent) => void;
   /**
    * This event handler is called when a user right-clicks on a node selection.
