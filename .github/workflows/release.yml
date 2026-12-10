@@ -7,31 +7,96 @@ on:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
-permissions:
-  id-token: write
-  contents: write
-  pull-requests: write
+# reset permissions and set them explicitly per job
+permissions: {}
 
 jobs:
-  release:
-    name: Release
+  select-mode:
+    name: Select mode
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.select-mode.outputs.mode }}
+      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
+    permissions:
+      contents: read
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with:
+          package-manager-cache: 'false'
+      - name: Select Changesets mode
+        id: select-mode
+        uses: changesets/action/select-mode@v2
+
+  version:
+    name: Create release PR
+    if: needs.select-mode.outputs.mode == 'version'
+    needs: select-mode
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with:
+          package-manager-cache: 'false'
+      - name: Version packages
+        uses: changesets/action/version@v2
+        with:
+          pr-title: Release packages
+          commit-message: 'chore(packages): bump'
+          # a PAT so that the release PR triggers the CI workflows
+          github-token: ${{ secrets.RELEASE_TOKEN }}
+
+  pack:
+    name: Build and pack
+    if: needs.select-mode.outputs.mode == 'publish'
+    needs: select-mode
+    runs-on: ubuntu-latest
+    outputs:
+      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/ci-setup
         with:
           package-manager-cache: 'false'
       - uses: ./.github/actions/ci-checks
-
-      - name: Create release PR or publish to npm
-        id: changesets
-        uses: xyflow/changeset-action@v1
+      - name: Pack packages
+        id: pack
+        uses: changesets/action/pack@v2
         with:
-          publish: pnpm release
-          title: Release packages
-          commit: 'chore(packages): bump'
-        env:
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_CONFIG_PROVENANCE: true
+          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+
+  publish:
+    name: Publish to npm
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # npm trusted publishing
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup
+        with:
+          package-manager-cache: 'false'
+      - name: Publish packages
+        uses: changesets/action/publish@v2
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+          # a PAT so that the created GitHub releases trigger dispatchWebsiteUpdate.yaml
+          github-token: ${{ secrets.RELEASE_TOKEN }}
