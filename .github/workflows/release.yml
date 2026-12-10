@@ -37,8 +37,7 @@ jobs:
     needs: select-mode
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - name: Checkout repo
         uses: actions/checkout@v6
@@ -84,7 +83,7 @@ jobs:
     needs: pack
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       id-token: write # npm trusted publishing
     steps:
       - name: Checkout repo

@@ -5,8 +5,6 @@
   "fixed": [],
   "linked": [],
   "access": "restricted",
-  "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["react-examples", "svelte-examples", "astro-examples", "playwright", "vue-examples"],
   "format": false
 }
