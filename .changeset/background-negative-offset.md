@@ -3,4 +3,4 @@
 "@xyflow/vue": patch
 ---
 
-Apply negative `offset` values in `<Background />`
+Apply negative `offset` values in `<Background />`.
