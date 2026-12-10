@@ -1,5 +1,6 @@
 import {
   getOverlappingArea,
+  isRectFullyOverlapped,
   isRectObject,
   nodeToRect,
   pointToRendererPoint,
@@ -520,8 +521,8 @@ export function useSvelteFlow<NodeType extends Node = Node, EdgeType extends Edg
 
         return (
           partiallyVisible ||
-          overlappingArea >= currNodeRect.width * currNodeRect.height ||
-          overlappingArea >= nodeRect.width * nodeRect.height
+          isRectFullyOverlapped(overlappingArea, currNodeRect) ||
+          isRectFullyOverlapped(overlappingArea, nodeRect)
         );
       });
     },
@@ -542,8 +543,8 @@ export function useSvelteFlow<NodeType extends Node = Node, EdgeType extends Edg
 
       return (
         partiallyVisible ||
-        overlappingArea >= area.width * area.height ||
-        overlappingArea >= nodeRect.width * nodeRect.height
+        isRectFullyOverlapped(overlappingArea, area) ||
+        isRectFullyOverlapped(overlappingArea, nodeRect)
       );
     },
     deleteElements: async ({ nodes: nodesToRemove = [], edges: edgesToRemove = [] }) => {

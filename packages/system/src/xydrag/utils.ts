@@ -1,4 +1,13 @@
-import { type NodeDragItem, type XYPosition, type InternalNodeBase, type NodeBase, type NodeLookup, type SnapGrid } from '../types';
+import {
+  type NodeDragItem,
+  type XYPosition,
+  type InternalNodeBase,
+  type NodeBase,
+  type NodeLookup,
+  type SnapGrid,
+  type Box,
+  type CoordinateExtent,
+} from '../types';
 import { snapPosition } from '../utils';
 
 export function isParentSelected<NodeType extends NodeBase>(node: NodeType, nodeLookup: NodeLookup): boolean {
@@ -158,4 +167,25 @@ export function calculateSnapOffset({
     x: refPosSnapped.x - refPos.x,
     y: refPosSnapped.y - refPos.y,
   };
+}
+
+export function getDragItemExtent(
+  dragItem: NodeDragItem,
+  nodesBox: Box | null,
+  nodeExtent?: CoordinateExtent
+): CoordinateExtent | undefined {
+  // only shift the global extent for nodes without their own extent in a multi-drag
+  if (!nodesBox || !nodeExtent || dragItem.extent) {
+    return nodeExtent;
+  }
+
+  const { positionAbsolute } = dragItem.internals;
+
+  return [
+    [positionAbsolute.x - nodesBox.x + nodeExtent[0][0], positionAbsolute.y - nodesBox.y + nodeExtent[0][1]],
+    [
+      positionAbsolute.x + dragItem.measured.width - nodesBox.x2 + nodeExtent[1][0],
+      positionAbsolute.y + dragItem.measured.height - nodesBox.y2 + nodeExtent[1][1],
+    ],
+  ];
 }

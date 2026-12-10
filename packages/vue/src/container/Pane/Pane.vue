@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { XYPosition } from '@xyflow/system';
+import type { FinalConnectionState, XYPosition } from '@xyflow/system';
 import {
   areSetsEqual,
   calcAutoPan,
@@ -28,6 +28,7 @@ const {
   getSelectedNodes,
   deleteElements,
   panBy,
+  getInternalNode,
 } = useVueFlow();
 
 const { edgeLookup, nodeLookup } = useVueFlowStore();
@@ -51,6 +52,7 @@ const {
   paneDragThreshold,
   autoPanOnSelection,
   autoPanSpeed,
+  connectionClickStartHandle,
 } = storeToRefs(useVueFlowStore());
 
 const container = shallowRef<HTMLDivElement | null>(null);
@@ -67,6 +69,8 @@ const connectionInProgress = toRef(() => connection.value.inProgress);
 
 // Used to prevent click events when the user lets go of the selectionKey during a selection
 let selectionInProgress = false;
+// Used to prevent the click that follows dropping a dragged connection on the pane
+let connectionEndedOnPane = false;
 let selectionStarted = false;
 
 let autoPanId = 0;
@@ -110,9 +114,16 @@ function wrapHandler<E extends Event>(handler: (event: E) => void, containerRef:
 }
 
 function onClick(event: MouseEvent) {
-  if (selectionInProgress || connectionInProgress.value) {
+  if (selectionInProgress || connectionInProgress.value || connectionEndedOnPane) {
     selectionInProgress = false;
+    connectionEndedOnPane = false;
     return;
+  }
+
+  // a pane click cancels a pending click connection
+  if (connectionClickStartHandle.value) {
+    emits.clickConnectEnd({ event, connectionState: getCancelledClickConnectionState(event) });
+    connectionClickStartHandle.value = null;
   }
 
   emits.paneClick(event);
@@ -121,6 +132,47 @@ function onClick(event: MouseEvent) {
   resetSelectedElements();
 
   nodesSelectionActive.value = false;
+}
+
+function getCancelledClickConnectionState(event: MouseEvent): FinalConnectionState {
+  const fromHandle = connectionClickStartHandle.value!;
+  const fromNode = getInternalNode(fromHandle.nodeId);
+  const pointer = getEventPosition(event);
+
+  if (!fromNode) {
+    return {
+      isValid: null,
+      from: null,
+      fromHandle: null,
+      fromPosition: null,
+      fromNode: null,
+      to: null,
+      toHandle: null,
+      toPosition: null,
+      toNode: null,
+      pointer: null,
+    };
+  }
+
+  return {
+    isValid: null,
+    from: { x: fromHandle.x, y: fromHandle.y },
+    fromHandle: { ...fromHandle, width: 0, height: 0 },
+    fromPosition: fromHandle.position,
+    fromNode,
+    to: pointer,
+    toHandle: null,
+    toPosition: null,
+    toNode: null,
+    pointer,
+  };
+}
+
+// a dragged connection that is dropped on the pane must not trigger a pane click
+function onPanePointerUp(event: PointerEvent) {
+  if (event.target === container.value && connectionInProgress.value) {
+    connectionEndedOnPane = true;
+  }
 }
 
 // swallow the click that follows a selection drag
@@ -373,7 +425,7 @@ export default {
     @pointerenter="(event) => (hasActiveSelection ? undefined : emits.paneMouseEnter(event))"
     @pointerdown.capture="(event) => (hasActiveSelection ? onPointerDown(event) : undefined)"
     @pointermove="(event) => (hasActiveSelection ? onPointerMove(event) : emits.paneMouseMove(event))"
-    @pointerup="(event) => (hasActiveSelection ? onPointerUp(event) : undefined)"
+    @pointerup="(event) => (hasActiveSelection ? onPointerUp(event) : onPanePointerUp(event))"
     @pointercancel="(event) => (hasActiveSelection ? onPointerCancel(event) : undefined)"
     @pointerleave="emits.paneMouseLeave($event)"
   >

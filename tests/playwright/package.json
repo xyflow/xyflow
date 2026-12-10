@@ -2,8 +2,7 @@
   "name": "playwright",
   "private": true,
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "End-to-end tests for React Flow, Svelte Flow and Vue Flow",
   "scripts": {
     "test:svelte": "FRAMEWORK=svelte pnpm exec playwright test -c playwright.svelte.config.ts",
     "test:react": "FRAMEWORK=react pnpm exec playwright test -c playwright.react.config.ts",
@@ -12,18 +11,8 @@
     "test:vue:ui": "pnpm run test:vue --ui",
     "test:svelte:ui": "pnpm run test:svelte --ui"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/node": "catalog:"
-  },
-  "dependencies": {
-    "@types/react": "catalog:",
-    "@types/react-dom": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:",
-    "typescript": "catalog:"
   }
 }

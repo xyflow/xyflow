@@ -50,7 +50,7 @@ export function clampPositionToParent<NodeType extends NodeBase>(
 /**
  * Calculates the velocity of panning when the mouse is close to the edge of the canvas
  * @internal
- * @param value - One dimensional poition of the mouse (x or y)
+ * @param value - One dimensional position of the mouse (x or y)
  * @param min - Minimal position on canvas before panning starts
  * @param max - Maximal position on canvas before panning starts
  * @returns - A number between 0 and 1 that represents the velocity of panning
@@ -145,6 +145,16 @@ export const getRectsOverlappingArea = (
 
 export const getOverlappingArea = (rectA: Rect, rectB: Rect): number =>
   getRectsOverlappingArea(rectA.x, rectA.y, rectA.width, rectA.height, rectB.x, rectB.y, rectB.width, rectB.height);
+
+/**
+ * Checks if an overlap covers the whole rect. A rect without an area (e.g. a hidden
+ * or not yet measured node) is never fully overlapped.
+ * @internal
+ */
+export const isRectFullyOverlapped = (overlappingArea: number, rect: Rect): boolean => {
+  const area = rect.width * rect.height;
+  return area > 0 && overlappingArea >= area;
+};
 
 export const isRectObject = (obj: unknown): obj is Rect => {
   if (typeof obj !== 'object' || obj === null) {
@@ -469,4 +479,20 @@ export function isAttributionVisible(library: string) {
   if (rect.width === 0 && rect.height === 0) return false;
 
   return true;
+}
+
+/**
+ * Parses numbers and pixel strings like `'240px'` into a number. Other values (e.g. `'50%'` or `'10rem'`)
+ * can't be converted without measuring the element, so they return the fallback.
+ *
+ * @internal
+ */
+export function parsePixelValue(value: unknown, fallback: number): number {
+  if (typeof value === 'number') {
+    return value;
+  }
+
+  const match = typeof value === 'string' ? /^\s*(\d*\.?\d+)(px)?\s*$/.exec(value) : null;
+
+  return match ? Number(match[1]) : fallback;
 }

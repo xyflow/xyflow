@@ -14,10 +14,12 @@ import {
   getConnectedEdges as getConnectedEdgesBase,
   getConnectionsFromLookup,
   getElementsToRemove,
+  getNodesBounds as getNodesBoundsSystem,
   getOverlappingArea,
   getSelectionChanges,
   handleExpandParent,
   initialConnection,
+  isRectFullyOverlapped,
   isRectObject,
   NodeChangeset,
   nodeToRect,
@@ -602,6 +604,11 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
     return [nodeRect, node, isRectObj];
   };
 
+  const getNodesBounds: Actions<NodeType>['getNodesBounds'] = (nodes) => {
+    // the reactive lookup, not the system one, so a computed calling this re-runs when a node moves
+    return getNodesBoundsSystem(nodes, { nodeLookup, nodeOrigin: toRaw(state.nodeOrigin) });
+  };
+
   const getIntersectingNodes: Actions<NodeType>['getIntersectingNodes'] = (
     nodeOrRect,
     partially = true,
@@ -625,8 +632,8 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
 
       if (
         partiallyVisible
-        || overlappingArea >= currNodeRect.width * currNodeRect.height
-        || overlappingArea >= Number(nodeRect.width) * Number(nodeRect.height)
+        || isRectFullyOverlapped(overlappingArea, currNodeRect)
+        || isRectFullyOverlapped(overlappingArea, nodeRect)
       ) {
         intersections.push(n);
       }
@@ -647,8 +654,8 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
 
     return (
       partiallyVisible
-      || overlappingArea >= area.width * area.height
-      || overlappingArea >= Number(nodeRect.width) * Number(nodeRect.height)
+      || isRectFullyOverlapped(overlappingArea, area)
+      || isRectFullyOverlapped(overlappingArea, nodeRect)
     );
   };
 
@@ -750,6 +757,7 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
     cancelConnection,
     setInteractive,
     setState,
+    getNodesBounds,
     getIntersectingNodes,
     getConnectedEdges,
     getNodeConnections,

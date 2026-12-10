@@ -2,7 +2,14 @@
 import type { Rect, XYMinimapInstance } from '@xyflow/system';
 import type { InternalNode } from '../../types';
 import type { MiniMapEmits, MiniMapNodeFunc, MiniMapProps, MiniMapSlots, ShapeRendering } from './types';
-import { getBoundsOfRects, getConnectedEdges, getNodeDimensions, getNodesBounds, isNumeric, XYMinimap } from '@xyflow/system';
+import {
+  getBoundsOfRects,
+  getConnectedEdges,
+  parsePixelValue,
+  getNodeDimensions,
+  isNumeric,
+  XYMinimap,
+} from '@xyflow/system';
 import { computed, onMounted, onUnmounted, provide, shallowRef, useAttrs, watch } from 'vue';
 import { storeToRefs, useVueFlow, useVueFlowStore } from '../../composables';
 import Panel from '../Panel/Panel.vue';
@@ -42,7 +49,7 @@ provide(Slots, slots);
 const defaultWidth = 200;
 const defaultHeight = 150;
 
-const { id, viewport, emits } = useVueFlow();
+const { id, viewport, emits, getNodesBounds } = useVueFlow();
 
 const { nodeLookup } = useVueFlowStore();
 
@@ -54,9 +61,9 @@ let minimapInstance: XYMinimapInstance | null = null;
 
 const resolvedAriaLabel = computed(() => ariaLabel ?? ariaLabelConfig.value['minimap.ariaLabel']);
 
-const elementWidth = computed(() => width ?? attrs.style?.width ?? defaultWidth);
+const elementWidth = computed(() => width ?? parsePixelValue(attrs.style?.width, defaultWidth));
 
-const elementHeight = computed(() => height ?? attrs.style?.height ?? defaultHeight);
+const elementHeight = computed(() => height ?? parsePixelValue(attrs.style?.height, defaultHeight));
 
 const shapeRendering: ShapeRendering = typeof window === 'undefined' || !!window.chrome ? 'crispEdges' : 'geometricPrecision';
 
@@ -72,10 +79,7 @@ const minimapNodes = computed(() => Array.from(nodeLookup.values()));
 // numerically identical — a node moving inside the existing bounds doesn't change them. Returning `prev`
 // then keeps `boundingRect`/`viewScale`/`viewBox`/`d` from invalidating and re-writing the whole minimap SVG.
 const bb = computed<Rect>((prev) => {
-  const next = getNodesBounds(
-    nodes.value.filter(node => !node.hidden),
-    { nodeLookup },
-  );
+  const next = getNodesBounds(nodes.value.filter(node => !node.hidden));
 
   if (prev && prev.x === next.x && prev.y === next.y && prev.width === next.width && prev.height === next.height) {
     return prev;

@@ -1,14 +1,14 @@
+import type { DistributivePick } from '@xyflow/system';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
 import type { Edge } from '../types';
+import { getElementsData, shallowElementData } from '@xyflow/system';
 import { computed, toValue } from 'vue';
 import { warn } from '../utils';
 import { useVueFlow } from './useVueFlow';
 
-interface EdgeData<EdgeType extends Edge = Edge> {
-  id: string;
-  type: EdgeType['type'];
-  data: NonNullable<EdgeType['data']> | null;
-}
+// `DistributivePick` (over `Pick`) distributes across a union `EdgeType`, so the result is a discriminated
+// union — checking `.type` narrows `.data`.
+type EdgeData<EdgeType extends Edge = Edge> = DistributivePick<EdgeType, 'id' | 'type' | 'data'>;
 
 /**
  * Composable that lets you subscribe to changes of a specific edge's `data` object.
@@ -20,46 +20,21 @@ interface EdgeData<EdgeType extends Edge = Edge> {
 export function useEdgesData<EdgeType extends Edge = Edge>(
   edgeId: MaybeRefOrGetter<string>,
 ): ComputedRef<EdgeData<EdgeType> | null>;
-export function useEdgesData<EdgeType extends Edge = Edge>(edgeIds: MaybeRefOrGetter<string[]>): ComputedRef<EdgeData<EdgeType>[]>;
+export function useEdgesData<EdgeType extends Edge = Edge>(
+  edgeIds: MaybeRefOrGetter<string[]>,
+): ComputedRef<EdgeData<EdgeType>[]>;
 export function useEdgesData(_edgeIds: any): any {
   const { getEdge } = useVueFlow();
 
-  return computed({
-    get() {
-      const edgeIds = toValue(_edgeIds);
+  return computed<EdgeData | EdgeData[] | null>({
+    get(prev) {
+      const next = getElementsData(toValue(_edgeIds), getEdge) as EdgeData | EdgeData[] | null;
 
-      if (!Array.isArray(edgeIds)) {
-        const edge = getEdge(edgeIds);
-
-        if (edge) {
-          return {
-            id: edge.id,
-            type: edge.type,
-            data: edge.data ?? null,
-          };
-        }
-
-        return null;
-      }
-
-      const data: EdgeData<Edge>[] = [];
-
-      for (const edgeId of edgeIds) {
-        const edge = getEdge(edgeId);
-
-        if (edge) {
-          data.push({
-            id: edge.id,
-            type: edge.type,
-            data: edge.data ?? null,
-          });
-        }
-      }
-
-      return data;
+      // keep the previous val when the shallow `{ id, type, data }` shape is unchanged,
+      // so consumers don't re-run on unrelated edge updates like selection
+      return prev !== undefined && prev !== null && shallowElementData(next, prev) ? prev : next;
     },
     set() {
-      // noop
       warn('You are trying to set edge data via useEdgesData. This is not supported.');
     },
   });

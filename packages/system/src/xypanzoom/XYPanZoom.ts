@@ -179,7 +179,15 @@ export function XYPanZoom({
           d3ZoomHandler,
         });
 
-    d3Selection.on('wheel.zoom', wheelHandler, { passive: false });
+    // a non-passive wheel listener on the pane keeps WebKit from scrolling the page,
+    // so we only bind it when a wheel gesture is handled.
+    const handleWheel = panOnScroll || zoomOnScroll || zoomOnPinch || preventScrolling;
+
+    if (handleWheel) {
+      d3Selection.on('wheel.zoom', wheelHandler, { passive: false });
+    } else {
+      d3Selection.on('wheel.zoom', null);
+    }
 
     // pan zoom start
     const startHandler = createPanZoomStartHandler({

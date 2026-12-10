@@ -66,6 +66,7 @@ import Middlewares from '../examples/Middlewares';
 import NodeSelectionBug from '../examples/NodeSelectionBug';
 import Remount from '../examples/Remount';
 import MeasurementRace from '../examples/MeasurementRace';
+import ShadowDom from '../examples/ShadowDom';
 
 export interface IRoute {
   name: string;
@@ -253,6 +254,11 @@ const routes: IRoute[] = [
     name: 'Measurement Race',
     path: 'measurement-race',
     component: MeasurementRace,
+  },
+  {
+    name: 'Shadow DOM',
+    path: 'shadow-dom',
+    component: ShadowDom,
   },
   {
     name: 'Middlewares',

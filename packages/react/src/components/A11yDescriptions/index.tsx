@@ -36,8 +36,8 @@ export function A11yDescriptions({ rfId, disableKeyboardA11y }: { rfId: string; 
     <>
       <div id={`${ARIA_NODE_DESC_KEY}-${rfId}`} style={style}>
         {disableKeyboardA11y
-          ? ariaLabelConfig['node.a11yDescription.default']
-          : ariaLabelConfig['node.a11yDescription.keyboardDisabled']}
+          ? ariaLabelConfig['node.a11yDescription.keyboardDisabled']
+          : ariaLabelConfig['node.a11yDescription.default']}
       </div>
       <div id={`${ARIA_EDGE_DESC_KEY}-${rfId}`} style={style}>
         {ariaLabelConfig['edge.a11yDescription.default']}

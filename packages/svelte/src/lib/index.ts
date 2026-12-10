@@ -38,6 +38,7 @@ export * from '#lib/hooks/useConnection.svelte.js';
 export * from '#lib/hooks/useNodesEdgesViewport.svelte.js';
 export * from '#lib/hooks/useNodeConnections.svelte.js';
 export * from '#lib/hooks/useNodesData.svelte.js';
+export * from '#lib/hooks/useEdgesData.svelte.js';
 export * from '#lib/hooks/useInternalNode.svelte.js';
 export * from '#lib/hooks/useInitialized.svelte.js';
 export * from '#lib/hooks/useOnSelectionChange.svelte.js';

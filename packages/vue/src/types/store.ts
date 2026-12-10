@@ -377,6 +377,8 @@ export interface Actions<NodeType extends Node = Node, EdgeType extends Edge = E
   /** internal dimensions' updater, you probably don't want to use this */
   updateNodeDimensions: UpdateNodeDimensions;
 
+  /** returns the bounding box of the given nodes or node ids, resolving positions through the node lookup so sub flows are handled */
+  getNodesBounds: (nodes: (NodeType | InternalNode<NodeType> | string)[]) => Rect;
   /** returns all node intersections */
   getIntersectingNodes: GetIntersectingNodes<NodeType>;
   /** check if a node is intersecting with a defined area */

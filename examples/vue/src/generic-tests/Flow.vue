@@ -21,6 +21,8 @@ function onConnect(connection: Connection) {
 
 <template>
   <div class="generic-test-flow">
+    <!-- `<style>` can't be used directly in a template -->
+    <component :is="'style'" v-if="flowConfig.css">{{ flowConfig.css }}</component>
     <!-- fixed id so generated marker ids are deterministic (`1__…`); Vue Flow otherwise defaults to a random `useId()` -->
     <VueFlow
       id="1"
@@ -30,7 +32,9 @@ function onConnect(connection: Connection) {
       @connect="onConnect"
     >
       <Controls v-if="flowConfig.controlsProps" v-bind="flowConfig.controlsProps" />
-      <Panel v-if="flowConfig.panelProps" v-bind="flowConfig.panelProps" />
+      <Panel v-if="flowConfig.panelProps" v-bind="flowConfig.panelProps">
+        <component :is="flowConfig.panelComponent" v-if="flowConfig.panelComponent" />
+      </Panel>
       <MiniMap v-if="flowConfig.minimapProps" v-bind="flowConfig.minimapProps" />
       <Background v-if="flowConfig.backgroundProps" v-bind="flowConfig.backgroundProps" />
     </VueFlow>

@@ -3,8 +3,6 @@
 .npm
 node_modules
 examples/build
-cypress/videos
-cypress/screenshots
 dist
 stats.html
 .eslintcache
