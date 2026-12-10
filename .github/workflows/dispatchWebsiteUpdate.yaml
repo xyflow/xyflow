@@ -14,10 +14,12 @@ jobs:
       # which release bodies have plenty of. This step uses jq to extract the body and tag_name
       # and escape them so they can be used in the next step to create a JSON for the client-payload
       - name: Strip and escape JSON
+        env:
+          RELEASE: ${{ toJson(github.event.release) }}
         run: |
           {
             echo 'ESCAPED_PAYLOAD<<EOF'
-            echo '${{ toJson(github.event.release) }}' | jq '{"body", "tag_name"}'
+            jq '{body, tag_name}' <<< "$RELEASE"
             echo EOF
           } >> "$GITHUB_ENV"
       - name: Dispatch Website Update
