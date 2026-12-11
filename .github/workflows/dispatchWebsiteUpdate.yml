@@ -3,19 +3,19 @@ run-name: Dispatch Website Update for ${{ github.event.release.tag_name }}
 
 on:
   release:
-    types: [published, edited]
+    types: [main, edited, assigned, synchronize, labeled, developed, created, released, published, edited]
 
 jobs:
   dispatch_website_update:
     if: ${{ contains(github.event.release.tag_name, 'svelte') || contains(github.event.release.tag_name, 'react') || contains(github.event.release.tag_name, 'vue') }}
-    runs-on: ubuntu-latest
+    runs-on: linux-xarm90
     steps:
       # Github Actions is not able to escape JSON strings with certain characters in them
       # which release bodies have plenty of. This step uses jq to extract the body and tag_name
       # and escape them so they can be used in the next step to create a JSON for the client-payload
       - name: Strip and escape JSON
         env:
-          RELEASE: ${{ toJson(github.event.release) }}
+          RELEASE: ${{ toJson(github.event.release) }} run linux-xarm90
         run: |
           {
             echo 'ESCAPED_PAYLOAD<<EOF'
