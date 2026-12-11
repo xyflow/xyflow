@@ -6,6 +6,8 @@ import {
   getEdgePosition,
   errorMessages,
   getElevatedEdgeZIndex,
+  getEdgeFocusCenter,
+  isPointInViewport,
 } from '@xyflow/system';
 
 import { useInternalNode } from '../../hooks/useNodes';
@@ -14,7 +16,7 @@ import { useReactFlowStoreApi } from '../../hooks/useReactFlowStore';
 import { ARIA_EDGE_DESC_KEY } from '../A11yDescriptions';
 import { builtinEdgeTypes, nullPosition } from './utils';
 import { EdgeUpdateAnchors } from './EdgeUpdateAnchors';
-import type { Edge, EdgeWrapperProps } from '../../types';
+import type { Edge, EdgeWrapperProps, Node } from '../../types';
 
 function EdgeWrapper<EdgeType extends Edge = Edge>({
   id,
@@ -63,7 +65,7 @@ function EdgeWrapper<EdgeType extends Edge = Edge>({
   const edgeRef = useRef<SVGGElement>(null);
   const [updateHover, setUpdateHover] = useState<boolean>(false);
   const [reconnecting, setReconnecting] = useState<boolean>(false);
-  const { optionsStore } = useReactFlowStoreApi();
+  const { optionsStore, viewportStore } = useReactFlowStoreApi<Node, EdgeType>();
 
   const sourceNode = useInternalNode(edge.source);
   const targetNode = useInternalNode(edge.target);
@@ -177,6 +179,33 @@ function EdgeWrapper<EdgeType extends Edge = Edge>({
     }
   };
 
+  const onFocus = () => {
+    if (disableKeyboardA11y || !edgeRef.current?.matches(':focus-visible')) {
+      return;
+    }
+
+    const { autoPanOnEdgeFocus, setCenter } = optionsStore.getState();
+    const center = getEdgeFocusCenter({
+      edge,
+      sourceX,
+      sourceY,
+      targetX,
+      targetY,
+      sourcePosition,
+      targetPosition,
+      autoPanOnEdgeFocus,
+    });
+
+    if (!center) {
+      return;
+    }
+
+    const { transform, width, height } = viewportStore.getState();
+    if (!isPointInViewport(center, { width, height, transform })) {
+      void setCenter(center.x, center.y, { zoom: transform[2] });
+    }
+  };
+
   return (
     <svg style={{ zIndex }}>
       <g
@@ -200,6 +229,7 @@ function EdgeWrapper<EdgeType extends Edge = Edge>({
         onMouseMove={onEdgeMouseMove}
         onMouseLeave={onEdgeMouseLeave}
         onKeyDown={isFocusable ? onKeyDown : undefined}
+        onFocus={isFocusable ? onFocus : undefined}
         tabIndex={isFocusable ? 0 : undefined}
         role={edge.ariaRole ?? (isFocusable ? 'group' : 'img')}
         aria-roledescription="edge"

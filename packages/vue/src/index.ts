@@ -60,6 +60,7 @@ export { connectionExists, isEdge, isInternalNode, isNode } from './utils/graph'
 
 // re-export these utils from system
 export {
+  type AutoPanOnEdgeFocus,
   getBezierEdgeCenter,
   getBezierPath,
   type GetBezierPathParams,

@@ -68,6 +68,7 @@ export {
   type Align,
   type SmoothStepPathOptions,
   type BezierPathOptions,
+  type AutoPanOnEdgeFocus,
   ConnectionLineType,
   type EdgeMarker,
   type EdgeMarkerType,

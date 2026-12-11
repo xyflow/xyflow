@@ -1,6 +1,7 @@
 import type { KeyFilter } from '@vueuse/core';
 import type {
   AriaLabelConfig,
+  AutoPanOnEdgeFocus,
   Connection,
   ConnectionLineType,
   ConnectionLookup,
@@ -172,6 +173,7 @@ export interface State<NodeType extends Node = Node, EdgeType extends Edge = Edg
   autoPanOnConnect: boolean;
   autoPanOnNodeDrag: boolean;
   autoPanOnNodeFocus: boolean;
+  autoPanOnEdgeFocus: AutoPanOnEdgeFocus<Edge>;
   autoPanOnSelection: boolean;
   /**
    * The speed at which the viewport pans while dragging a node or a selection box.
