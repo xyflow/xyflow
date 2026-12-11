@@ -33,6 +33,7 @@ import {
   type AriaLabelConfig,
   type SetCenter,
   type ZIndexMode,
+  type AutoPanOnEdgeFocus,
 } from '@xyflow/system';
 
 import type {
@@ -81,6 +82,7 @@ export type ReactFlowStore<NodeType extends Node = Node, EdgeType extends Edge =
 
   nodesDraggable: boolean;
   autoPanOnNodeFocus: boolean;
+  autoPanOnEdgeFocus: AutoPanOnEdgeFocus<EdgeType>;
   nodesConnectable: boolean;
   nodesFocusable: boolean;
   edgesFocusable: boolean;

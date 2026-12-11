@@ -51,6 +51,7 @@ const props = withDefaults(defineProps<VueFlowProps<NodeType, EdgeType>>(), {
   autoPanOnConnect: undefined,
   autoPanOnNodeDrag: undefined,
   autoPanOnNodeFocus: undefined,
+  autoPanOnEdgeFocus: undefined,
   autoPanOnSelection: undefined,
   isValidConnection: undefined,
   onBeforeDelete: undefined,

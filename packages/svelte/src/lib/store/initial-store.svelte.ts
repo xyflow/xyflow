@@ -41,7 +41,8 @@ import {
   type AriaLabelConfig,
   type ZIndexMode,
   type NodeChange,
-  type EdgeChange
+  type EdgeChange,
+  type AutoPanOnEdgeFocus
 } from '@xyflow/system';
 
 import { untrack } from 'svelte';
@@ -382,6 +383,9 @@ export function getInitialStore<NodeType extends Node = Node, EdgeType extends E
     autoPanOnNodeDrag: boolean = $derived(signals.props.autoPanOnNodeDrag ?? true);
     autoPanOnConnect: boolean = $derived(signals.props.autoPanOnConnect ?? true);
     autoPanOnNodeFocus: boolean = $derived(signals.props.autoPanOnNodeFocus ?? true);
+    autoPanOnEdgeFocus: AutoPanOnEdgeFocus<EdgeType> = $derived(
+      signals.props.autoPanOnEdgeFocus ?? true
+    );
     autoPanSpeed: number = $derived(signals.props.autoPanSpeed ?? 15);
     connectionDragThreshold: number = $derived(signals.props.connectionDragThreshold ?? 1);
 

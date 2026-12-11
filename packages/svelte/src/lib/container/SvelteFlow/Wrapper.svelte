@@ -84,6 +84,7 @@
     elevateEdgesOnSelect,
     nodesDraggable,
     autoPanOnNodeFocus,
+    autoPanOnEdgeFocus,
     nodesConnectable,
     elementsSelectable,
     nodesFocusable,
