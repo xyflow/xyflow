@@ -488,7 +488,7 @@ export function isAttributionVisible(library: string) {
  * @internal
  */
 export function parsePixelValue(value: unknown, fallback: number): number {
-  if (typeof value === 'number') {
+  if (isNumeric(value)) {
     return value;
   }
 
