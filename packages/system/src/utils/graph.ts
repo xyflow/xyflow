@@ -305,7 +305,7 @@ export const getNodesInside = <NodeType extends NodeBase = NodeBase>(
 
     const partiallyVisible = partially && overlappingArea > 0;
     const forceInitialRender = !node.internals.handleBounds;
-    const isVisible = forceInitialRender || partiallyVisible || overlappingArea >= area;
+    const isVisible = forceInitialRender || partiallyVisible || (area > 0 && overlappingArea >= area);
 
     if (isVisible || node.dragging) {
       visibleNodes.push(node);

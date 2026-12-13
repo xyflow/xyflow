@@ -7,6 +7,7 @@ import {
   getElementsToRemove,
   getIncomers,
   getNodesBounds,
+  getNodesInside,
   getOutgoers,
   isEdgeBase,
   isNodeBase,
@@ -222,5 +223,38 @@ describe('calculateNodePosition', () => {
 
     // the child must stay inside the parent: max x = 200 - 50, max y = 100 - 50
     expect(positionAbsolute).toEqual({ x: 150, y: 50 });
+  });
+});
+
+describe('getNodesInside', () => {
+  it('excludes zero-area nodes outside the rect when partially is false', () => {
+    const nodeLookup: NodeLookup = new Map();
+    const parentLookup: ParentLookup = new Map();
+
+    adoptUserNodes(
+      [
+        {
+          id: 'zero-outside',
+          data: {},
+          position: { x: 1000, y: 1000 },
+          measured: { width: 0, height: 0 },
+        },
+        {
+          id: 'inside',
+          data: {},
+          position: { x: 10, y: 10 },
+          measured: { width: 20, height: 20 },
+        },
+      ],
+      nodeLookup,
+      parentLookup
+    );
+
+    for (const node of nodeLookup.values()) {
+      node.internals.handleBounds = { source: [], target: [] };
+    }
+
+    const result = getNodesInside(nodeLookup, { x: 0, y: 0, width: 100, height: 100 }, [0, 0, 1], false);
+    expect(result.map((n) => n.id)).toEqual(['inside']);
   });
 });
