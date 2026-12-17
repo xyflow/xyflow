@@ -6,6 +6,8 @@ SvelteKit App with Svelte Flow examples at [`examples/svelte`](./svelte)
 
 Vite App with React Flow examples at [`examples/react`](./react)
 
+Vite App with Vue Flow examples at [`examples/vue`](./vue)
+
 Astro App used for SSR testing at [`examples/astro-xyflow`](./astro-xyflow)
 
 ## E2E
