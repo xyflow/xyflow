@@ -45,6 +45,7 @@ import UpdateNode from '../examples/UpdateNode';
 import UseUpdateNodeInternals from '../examples/UseUpdateNodeInternals';
 import UseReactFlow from '../examples/UseReactFlow';
 import Validation from '../examples/Validation';
+import ValidateConnection from '../examples/ValidateConnection';
 import UseKeyPress from '../examples/UseKeyPress';
 import EdgeRouting from '../examples/EdgeRouting';
 import CancelConnection from '../examples/CancelConnection';
@@ -404,6 +405,11 @@ const routes: IRoute[] = [
     name: 'Validation',
     path: 'validation',
     component: Validation,
+  },
+  {
+    name: 'Validate Connection',
+    path: 'validate-connection',
+    component: ValidateConnection,
   },
   {
     name: 'useKeyPress',
