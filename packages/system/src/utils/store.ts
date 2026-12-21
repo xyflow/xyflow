@@ -535,13 +535,20 @@ export function updateNodeInternals<NodeType extends InternalNodeBase>(
   const viewportNode = domNode?.querySelector('.xyflow__viewport');
   let updatedInternals = false;
 
-  if (!viewportNode) {
+  if (!domNode || !viewportNode) {
     return { changes: [], updatedInternals, updatedNodes };
   }
 
   const changes: (DimensionChange | PositionChange)[] = [];
   const style = window.getComputedStyle(viewportNode);
   const { m22: zoom } = new window.DOMMatrixReadOnly(style.transform);
+  // Ancestor transforms and CSS zoom are in getBoundingClientRect() but not
+  // in offsetWidth. getHandleBounds divides screen offsets by this factor,
+  // so it has to include that scale.
+  const domRect = domNode.getBoundingClientRect?.();
+  const ancestorScale =
+    domNode.offsetWidth > 0 && domRect && domRect.width > 0 ? domRect.width / domNode.offsetWidth : 1;
+  const handleZoom = zoom * ancestorScale;
   // in this array we collect nodes, that might trigger changes (like expanding parent)
   const parentExpandChildren: ParentExpandChild[] = [];
   const expandParentIds: string[] = [];
@@ -584,8 +591,8 @@ export function updateNodeInternals<NodeType extends InternalNodeBase>(
             ? node.internals.positionAbsolute
             : getPositionAbsolute(measuredNode, nodeOrigin, nodeExtent),
           handleBounds: {
-            source: getHandleBounds('source', update.nodeElement, nodeBounds, zoom, node.id),
-            target: getHandleBounds('target', update.nodeElement, nodeBounds, zoom, node.id),
+            source: getHandleBounds('source', update.nodeElement, nodeBounds, handleZoom, node.id),
+            target: getHandleBounds('target', update.nodeElement, nodeBounds, handleZoom, node.id),
           },
         },
       };
