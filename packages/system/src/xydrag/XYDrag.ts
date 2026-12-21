@@ -6,6 +6,7 @@ import {
   getEventPosition,
   getPointerPosition,
   isTouchEvent,
+  isMouseEvent,
   calculateNodePosition,
   snapPosition,
   getInternalNodesBounds,
@@ -126,6 +127,8 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
   let isSelectable: boolean | undefined;
   let nodeId: string | undefined;
   let domNode: Element | undefined;
+  // removes the window blur listener of the active mouse drag gesture
+  let removeWindowBlurListener: (() => void) | null = null;
 
   function stopAutoPan() {
     if (autoPanLoop?.frameId !== undefined) {
@@ -167,6 +170,38 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 
     view.addEventListener('click', suppressClick, { capture: true });
     setTimeout(() => view.removeEventListener('click', suppressClick, { capture: true }), 0);
+  }
+
+  /*
+   * d3-drag ends a mouse gesture on a window mouseup. If the window loses focus mid-drag (e.g. alt+tab and
+   * releasing the mouse in another app), that mouseup never arrives and the nodes keep following the cursor.
+   * On blur we dispatch a mouseup on the same window, so d3-drag runs its normal cleanup and calls our end handler.
+   */
+  function listenForWindowBlur(sourceEvent: MouseEvent) {
+    removeWindowBlurListener?.();
+
+    const view = sourceEvent.view ?? window;
+    const onBlur = () => {
+      const lastEvent = dragEvent && isMouseEvent(dragEvent) ? dragEvent : sourceEvent;
+
+      view.dispatchEvent(
+        new MouseEvent('mouseup', {
+          view,
+          bubbles: true,
+          cancelable: true,
+          clientX: lastEvent.clientX,
+          clientY: lastEvent.clientY,
+          screenX: lastEvent.screenX,
+          screenY: lastEvent.screenY,
+        })
+      );
+    };
+
+    view.addEventListener('blur', onBlur);
+    removeWindowBlurListener = () => {
+      view.removeEventListener('blur', onBlur);
+      removeWindowBlurListener = null;
+    };
   }
 
   function updateNodes({ x, y }: XYPosition) {
@@ -379,6 +414,10 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       nodePositionsChanged = false;
       dragEvent = event.sourceEvent;
 
+      if (event.sourceEvent.type === 'mousedown') {
+        listenForWindowBlur(event.sourceEvent as MouseEvent);
+      }
+
       if (nodeDragThreshold === 0) {
         startDrag(event);
       }
@@ -430,6 +469,8 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       }
     })
     .on('end', (event: UseDragEvent) => {
+      removeWindowBlurListener?.();
+
       // when released outside of the node, the browser dispatches the click to a common ancestor (e.g. the pane)
       // use the event path because the window listener sees the shadow host as the target
       const target = event.sourceEvent.target as globalThis.Node | null;
@@ -517,6 +558,7 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
   }
 
   function destroy() {
+    removeWindowBlurListener?.();
     stopAutoPan();
     d3Selection?.on('.drag', null);
     d3Selection = null;
