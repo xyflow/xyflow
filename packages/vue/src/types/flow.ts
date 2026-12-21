@@ -1,6 +1,7 @@
 import type { KeyFilter } from '@vueuse/core';
 import type {
   AriaLabelConfig,
+  AutoPanOnEdgeFocus,
   ColorMode,
   Connection,
   ConnectionLineType,
@@ -524,6 +525,13 @@ export interface VueFlowProps<NodeType extends Node = Node, EdgeType extends Edg
    * @default true
    */
   autoPanOnNodeFocus?: boolean;
+  /**
+   * Controls whether the viewport should automatically pan when an edge receives keyboard focus.
+   * Pass `true` to pan to the edge center, `false` to disable, or a function returning a custom
+   * `{ x, y }` center point (or `null`/`undefined` to skip panning for that edge).
+   * @default true
+   */
+  autoPanOnEdgeFocus?: AutoPanOnEdgeFocus<EdgeType>;
   /**
    * Pan the viewport automatically when the cursor reaches the edge of the viewport while dragging a
    * selection box.

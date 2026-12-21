@@ -1,5 +1,10 @@
 <script lang="ts" generics="NodeType extends Node = Node, EdgeType extends Edge = Edge">
-  import { elementSelectionKeys, getMarkerId } from '@xyflow/system';
+  import {
+    elementSelectionKeys,
+    getEdgeFocusCenter,
+    getMarkerId,
+    isPointInViewport
+  } from '@xyflow/system';
 
   import { setEdgeIdContext } from '#lib/store/context.js';
 
@@ -103,6 +108,47 @@
       }
     }
   }
+
+  function onfocus() {
+    if (
+      store.disableKeyboardA11y ||
+      !store.autoPanOnEdgeFocus ||
+      !edgeRef?.matches(':focus-visible')
+    ) {
+      return;
+    }
+
+    const currentEdge = store.edgeLookup.get(id);
+    if (!currentEdge) {
+      return;
+    }
+
+    const center = getEdgeFocusCenter({
+      edge: currentEdge,
+      sourceX,
+      sourceY,
+      targetX,
+      targetY,
+      sourcePosition,
+      targetPosition,
+      autoPanOnEdgeFocus: store.autoPanOnEdgeFocus
+    });
+
+    if (!center) {
+      return;
+    }
+
+    const { width, height, viewport } = store;
+    if (
+      !isPointInViewport(center, {
+        width,
+        height,
+        transform: [viewport.x, viewport.y, viewport.zoom]
+      })
+    ) {
+      store.setCenter(center.x, center.y, { zoom: viewport.zoom });
+    }
+  }
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -140,6 +186,7 @@
       role={edge.ariaRole ?? (focusable ? 'group' : 'img')}
       aria-roledescription="edge"
       onkeydown={focusable ? onkeydown : undefined}
+      onfocus={focusable ? onfocus : undefined}
       tabindex={focusable ? 0 : undefined}
       {...edge.domAttributes}
     >

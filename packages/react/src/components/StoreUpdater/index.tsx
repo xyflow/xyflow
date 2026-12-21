@@ -23,6 +23,7 @@ const reactFlowFieldsToTrack = [
   'onClickConnectEnd',
   'nodesDraggable',
   'autoPanOnNodeFocus',
+  'autoPanOnEdgeFocus',
   'nodesConnectable',
   'nodesFocusable',
   'edgesFocusable',

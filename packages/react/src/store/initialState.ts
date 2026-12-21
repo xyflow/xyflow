@@ -146,6 +146,7 @@ const getInitialState = ({
       autoPanOnConnect: true,
       autoPanOnNodeDrag: true,
       autoPanOnNodeFocus: true,
+      autoPanOnEdgeFocus: true,
       autoPanSpeed: 15,
       connectionRadius: 20,
       onError: devWarn,
