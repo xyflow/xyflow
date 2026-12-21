@@ -56,8 +56,6 @@ import {
   MiniMap,
   Controls,
   Background,
-  useNodesState,
-  useEdgesState,
   addEdge
 } from '@xyflow/react';
 
@@ -119,7 +117,7 @@ npm install @xyflow/svelte
 
   import '@xyflow/svelte/style.css'
   
-  const nodes = $state.raw([
+  let nodes = $state.raw([
     {
       id: '1',
       type: 'input',
@@ -134,7 +132,7 @@ npm install @xyflow/svelte
     }
   ]);
 
-  const edges = $state.raw([
+  let edges = $state.raw([
     {
       id: '1-2',
       type: 'default',
@@ -149,7 +147,7 @@ npm install @xyflow/svelte
   bind:nodes
   bind:edges
   fitView
-  on:nodeclick={(event) => console.log('on node click', event)}
+  onnodeclick={(event) => console.log('on node click', event)}
 >
   <Controls />
   <Background variant={BackgroundVariant.Dots} />

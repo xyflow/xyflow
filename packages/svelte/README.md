@@ -37,15 +37,14 @@ You only need a few lines to get a fully interactive (e.g. select and drag nodes
 
 ```svelte
 <script lang="ts">
-  import { writable } from 'svelte/store';
   import { SvelteFlow, Controls, Background, BackgroundVariant, MiniMap } from '@xyflow/svelte';
 
   // you need to import the styles for Svelte Flow to work
-  // if you just want to load the basic styleds, you can import '@xyflow/svelte/dist/base.css'
+  // if you just want to load the basic styles, you can import '@xyflow/svelte/base.css'
   import '@xyflow/svelte/style.css';
 
-  // We are using writables for the nodes and edges to sync them easily. When a user drags a node for example, Svelte Flow updates its position. This also makes it easier to update nodes in user land.
-  const nodes = writable([
+  // We are using $state.raw for the nodes and edges to sync them with Svelte Flow via bind:nodes and bind:edges.
+  let nodes = $state.raw([
     {
       id: '1',
       type: 'input',
@@ -61,7 +60,7 @@ You only need a few lines to get a fully interactive (e.g. select and drag nodes
   ]);
 
   // same for edges
-  const edges = writable([
+  let edges = $state.raw([
     {
       id: '1-2',
       type: 'default',
@@ -72,7 +71,12 @@ You only need a few lines to get a fully interactive (e.g. select and drag nodes
   ]);
 </script>
 
-<SvelteFlow {nodes} {edges} fitView on:nodeclick={(event) => console.log('on node click', event)}>
+<SvelteFlow
+  bind:nodes
+  bind:edges
+  fitView
+  onnodeclick={(event) => console.log('on node click', event)}
+>
   <Controls />
   <Background variant={BackgroundVariant.Dots} />
   <MiniMap />
