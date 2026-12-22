@@ -10,7 +10,11 @@ import {
 } from '../types';
 import { snapPosition } from '../utils';
 
-export function isParentSelected<NodeType extends NodeBase>(node: NodeType, nodeLookup: NodeLookup): boolean {
+function isNodeDraggable(node: NodeBase, nodesDraggable: boolean): boolean {
+  return node.draggable || (nodesDraggable && typeof node.draggable === 'undefined');
+}
+
+function hasDraggableSelectedAncestor(node: NodeBase, nodeLookup: NodeLookup, nodesDraggable: boolean): boolean {
   if (!node.parentId) {
     return false;
   }
@@ -21,11 +25,11 @@ export function isParentSelected<NodeType extends NodeBase>(node: NodeType, node
     return false;
   }
 
-  if (parentNode.selected) {
+  if (parentNode.selected && isNodeDraggable(parentNode, nodesDraggable)) {
     return true;
   }
 
-  return isParentSelected(parentNode, nodeLookup);
+  return hasDraggableSelectedAncestor(parentNode, nodeLookup, nodesDraggable);
 }
 
 export function hasSelector(target: Element | EventTarget | null, selector: string, domNode: Element): boolean {
@@ -56,8 +60,8 @@ export function getDragItems<NodeType extends NodeBase>(
 
     if (
       isDragged &&
-      (onlyDragNode || !node.parentId || !isParentSelected(node, nodeLookup)) &&
-      (node.draggable || (nodesDraggable && typeof node.draggable === 'undefined'))
+      isNodeDraggable(node, nodesDraggable) &&
+      (onlyDragNode || !node.parentId || !hasDraggableSelectedAncestor(node, nodeLookup, nodesDraggable))
     ) {
       const internalNode = nodeLookup.get(id);
 
