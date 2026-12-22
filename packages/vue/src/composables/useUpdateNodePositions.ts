@@ -1,5 +1,6 @@
 import type { NodeDragItem, XYPosition } from '@xyflow/system';
-import { calculateNodePosition, getNodeDimensions, snapPosition } from '@xyflow/system';
+import type { Node } from '../types';
+import { calculateNodePosition, getNodeDimensions, hasMovingAncestor, snapPosition } from '@xyflow/system';
 import { toRaw } from 'vue';
 import { useVueFlow } from './useVueFlow';
 import { useVueFlowStore } from './useVueFlowStore';
@@ -25,10 +26,11 @@ export function useUpdateNodePositions() {
     const positionDiffY = positionDiff.y * yVelo * factor;
 
     const nodeUpdates = new Map<string, NodeDragItem>();
+    const isDraggable = (node: Node) => node.draggable || (store.nodesDraggable && typeof node.draggable === 'undefined');
     for (const node of getSelectedNodes.value) {
-      if (node.draggable || (store.nodesDraggable && typeof node.draggable === 'undefined')) {
+      if (isDraggable(node)) {
         const internalNode = getInternalNode(node.id);
-        if (!internalNode) {
+        if (!internalNode || hasMovingAncestor(internalNode, toRaw(store.nodeLookup), n => n.selected && isDraggable(n))) {
           continue;
         }
 

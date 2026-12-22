@@ -465,6 +465,46 @@ export function calculateNodePosition<NodeType extends NodeBase>({
 }
 
 /**
+ * Checks if any ancestor of a node is moved. The node then moves along with it and must not be moved on its own.
+ *
+ * @internal
+ */
+export function hasMovingAncestor<NodeType extends InternalNodeBase>(
+  node: NodeType,
+  nodeLookup: Map<string, NodeType>,
+  isMoving: (node: NodeType) => boolean | undefined
+): boolean {
+  const parentNode = node.parentId ? nodeLookup.get(node.parentId) : undefined;
+
+  return !!parentNode && (!!isMoving(parentNode) || hasMovingAncestor(parentNode, nodeLookup, isMoving));
+}
+
+/**
+ * Returns the absolute position of a node after a move. A node that moves along with an ancestor is not in `movedNodes`
+ * and its `positionAbsolute` can still be the old one, so it is derived from the closest ancestor that was moved.
+ *
+ * @internal
+ */
+export function getPositionAfterMove(
+  node: InternalNodeBase,
+  nodeLookup: Map<string, InternalNodeBase>,
+  movedNodes: Map<string, InternalNodeBase | NodeDragItem>,
+  nodeOrigin?: NodeOrigin
+): XYPosition {
+  const movedNode = movedNodes.get(node.id);
+  const parentNode = node.parentId ? nodeLookup.get(node.parentId) : undefined;
+
+  if (movedNode || !parentNode) {
+    return (movedNode ?? node).internals.positionAbsolute;
+  }
+
+  const parentPosition = getPositionAfterMove(parentNode, nodeLookup, movedNodes, nodeOrigin);
+  const { x, y } = getNodePositionWithOrigin(node, nodeOrigin);
+
+  return { x: parentPosition.x + x, y: parentPosition.y + y };
+}
+
+/**
  * Pass in nodes & edges to delete, get arrays of nodes and edges that actually can be deleted
  * @internal
  * @param param.nodesToRemove - The nodes to remove
