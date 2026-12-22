@@ -1,6 +1,23 @@
 import { InternalNodeBase, NodeLookup, NodeOrigin } from '../types';
 import { getNodeDimensions } from './general';
 
+function isSelfOrDescendant(id: string, ancestorId: string, nodeLookup: NodeLookup<InternalNodeBase>): boolean {
+  const visited = new Set<string>();
+  let currentId: string | undefined = id;
+
+  // visited protects against parent cycles that already exist in the passed nodes
+  while (currentId && !visited.has(currentId)) {
+    if (currentId === ancestorId) {
+      return true;
+    }
+
+    visited.add(currentId);
+    currentId = nodeLookup.get(currentId)?.parentId;
+  }
+
+  return false;
+}
+
 export function changeParentNode(
   nodeId: string,
   nodeLookup: NodeLookup<InternalNodeBase>,
@@ -14,7 +31,8 @@ export function changeParentNode(
     return;
   }
 
-  if (parentId === nodeId) {
+  // a node can't be a child of itself or of one of its descendants
+  if (parentId !== null && isSelfOrDescendant(parentId, nodeId, nodeLookup)) {
     return;
   }
 
