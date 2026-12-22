@@ -41,6 +41,23 @@ describe('NodeChangeset / EdgeChangeset', () => {
     expect(new EdgeChangeset(edgeChanges).applyTo([])).toHaveLength(edgeChanges.length);
   });
 
+  it('adds nodes/edges at their index', () => {
+    const nextNodes = new NodeChangeset([
+      { type: 'remove', id: '2' },
+      { type: 'add', id: 'a', item: { ...nodes[0], id: 'a' }, index: 0 },
+      { type: 'add', id: 'b', item: { ...nodes[0], id: 'b' }, index: 2 },
+      { type: 'select', id: 'b', selected: true },
+      { type: 'add', id: 'c', item: { ...nodes[0], id: 'c' } },
+    ]).applyTo(nodes);
+    expect(nextNodes.map((node) => node.id)).toEqual(['a', '1', 'b', '3', '4', 'c']);
+    expect(nextNodes[2].selected).toBe(true);
+
+    const nextEdges = new EdgeChangeset([
+      { type: 'add', id: 'new', item: { ...edges[0], id: 'new' }, index: 1 },
+    ]).applyTo(edges);
+    expect(nextEdges.map((edge) => edge.id)).toEqual(['e1-2', 'new', 'e1-3', 'e2-3']);
+  });
+
   it('removes a node/edge without mutating the input', () => {
     const nodesLength = nodes.length;
     const nextNodes = new NodeChangeset([{ type: 'remove', id: '1' }]).applyTo(nodes);
