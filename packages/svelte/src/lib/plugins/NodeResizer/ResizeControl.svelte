@@ -71,6 +71,7 @@
             snapGrid: store.snapGrid ?? undefined,
             snapToGrid: !!store.snapGrid,
             nodeOrigin: store.nodeOrigin,
+            nodeExtent: store.nodeExtent,
             paneDomNode: store.domNode
           };
         },

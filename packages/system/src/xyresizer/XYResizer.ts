@@ -53,6 +53,7 @@ type XYResizerParams = {
     snapGrid?: [number, number];
     snapToGrid: boolean;
     nodeOrigin: NodeOrigin;
+    nodeExtent?: CoordinateExtent;
     paneDomNode: HTMLDivElement | null;
   };
   onChange: (changes: XYResizerChange, childChanges: XYResizerChildChange[]) => void;
@@ -93,6 +94,16 @@ function nodeToChildExtent(
   return [
     [x, y],
     [x + width, y + height],
+  ];
+}
+
+// nodeExtent is in flow coordinates, but the resizer works with positions relative to the parent
+function toRelativeExtent(extent: CoordinateExtent, parent?: InternalNodeBase): CoordinateExtent {
+  const { x, y } = parent?.internals.positionAbsolute ?? { x: 0, y: 0 };
+
+  return [
+    [extent[0][0] - x, extent[0][1] - y],
+    [extent[1][0] - x, extent[1][1] - y],
   ];
 }
 
@@ -225,7 +236,14 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
         onResizeStart?.(event, { ...prevValues });
       })
       .on('drag', (event: ResizeDragEvent) => {
-        const { transform, snapGrid, snapToGrid, nodeOrigin: storeNodeOrigin } = getStoreItems();
+        const {
+          nodeLookup,
+          transform,
+          snapGrid,
+          snapToGrid,
+          nodeOrigin: storeNodeOrigin,
+          nodeExtent: flowExtent,
+        } = getStoreItems();
         const pointerPosition = getPointerPosition(event.sourceEvent, {
           transform,
           snapGrid,
@@ -243,6 +261,9 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
         const change: XYResizerChange = {};
         const nodeOrigin = node.origin ?? storeNodeOrigin;
 
+        // computed on every drag, because the parent can move while an expandParent child is resized
+        const extent = nodeExtent ?? (flowExtent && toRelativeExtent(flowExtent, nodeLookup.get(node.parentId ?? '')));
+
         const { width, height, x, y } = getDimensionsAfterResize(
           startValues,
           params.controlDirection,
@@ -250,7 +271,7 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
           params.boundaries,
           params.keepAspectRatio,
           nodeOrigin,
-          nodeExtent,
+          extent,
           childExtent
         );
 
