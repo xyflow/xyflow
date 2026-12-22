@@ -90,6 +90,31 @@ test.describe('Keyboard', () => {
     });
   });
 
+  test.describe('auto pan on node focus', () => {
+    test('centers a focused off-screen child node', async ({ page }) => {
+      await page.goto('/tests/generic/keyboard/sub-flow-focus');
+      const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+      const child = page.locator('[data-id="child"]');
+      await expect(child).toBeVisible();
+
+      await page.locator('[data-id="first"]').focus();
+      await page.keyboard.press('Tab');
+      await expect(child).toBeFocused();
+
+      await expect
+        .poll(async () => {
+          const paneBox = (await pane.boundingBox())!;
+          const childBox = (await child.boundingBox())!;
+
+          return Math.max(
+            Math.abs(childBox.x + childBox.width / 2 - (paneBox.x + paneBox.width / 2)),
+            Math.abs(childBox.y + childBox.height / 2 - (paneBox.y + paneBox.height / 2))
+          );
+        })
+        .toBeLessThanOrEqual(1);
+    });
+  });
+
   test.describe('lost keyup of the pan activation key', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/tests/generic/pane/activation-keys');
