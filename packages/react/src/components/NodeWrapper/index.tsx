@@ -7,6 +7,7 @@ import {
   isInputDOMNode,
   nodeHasDimensions,
   getNodesInside,
+  getPositionAfterMove,
 } from '@xyflow/system';
 
 import { useInternalNode } from '../../hooks/useNodes';
@@ -135,15 +136,15 @@ function NodeWrapper<NodeType extends Node>({
       // prevent default scrolling behavior on arrow key press when node is moved
       event.preventDefault();
 
-      moveSelectedNodes({
+      const movedNodes = moveSelectedNodes({
         direction: arrowKeyDiffs[event.key],
         factor: event.shiftKey ? 4 : 1,
       });
 
       // announce the position after the move, including snapping and extent clamping
-      const { ariaLabelConfig } = optionsStore.getState();
+      const { ariaLabelConfig, nodeOrigin } = optionsStore.getState();
       const { nodeLookup } = nodesStore.getState();
-      const positionAbsolute = nodeLookup.get(id)?.internals.positionAbsolute ?? internals.positionAbsolute;
+      const positionAbsolute = getPositionAfterMove(node, nodeLookup, movedNodes, nodeOrigin);
 
       optionsStore.setState({
         ariaLiveMessage: ariaLabelConfig['node.a11yDescription.ariaLiveMessage']({

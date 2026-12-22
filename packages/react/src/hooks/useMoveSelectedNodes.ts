@@ -1,4 +1,4 @@
-import { calculateNodePosition, snapPosition, type XYPosition } from '@xyflow/system';
+import { calculateNodePosition, hasMovingAncestor, snapPosition, type XYPosition } from '@xyflow/system';
 
 import type { InternalNode, Node } from '../types';
 import { useReactFlowStoreApi } from './useReactFlowStore';
@@ -10,7 +10,7 @@ const selectedAndDraggable = (nodesDraggable: boolean) => (n: Node) =>
  * Hook for updating node positions by passing a direction and factor
  *
  * @internal
- * @returns function for updating node positions
+ * @returns function for updating node positions, which returns the nodes it moved
  */
 export function useMoveSelectedNodes() {
   const { optionsStore, nodesStore } = useReactFlowStoreApi();
@@ -33,7 +33,7 @@ export function useMoveSelectedNodes() {
     const yDiff = params.direction.y * yVelo * params.factor;
 
     for (const [, node] of nodeLookup) {
-      if (!isSelected(node)) {
+      if (!isSelected(node) || hasMovingAncestor(node, nodeLookup, isSelected)) {
         continue;
       }
 
@@ -62,6 +62,8 @@ export function useMoveSelectedNodes() {
     }
 
     updateNodePositions(nodeUpdates);
+
+    return nodeUpdates;
   };
 
   return moveSelectedNodes;
