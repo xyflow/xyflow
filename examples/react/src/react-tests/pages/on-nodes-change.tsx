@@ -14,12 +14,24 @@ const initialNodes: Node[] = [
   { id: '2', data: { label: 'Node 2' }, position: { x: 200, y: 200 }, style: { width: 80, height: 50 } },
 ];
 
-function ResizeButton() {
-  const { updateNode } = useReactFlow();
+function Buttons() {
+  const { setNodes, updateNode } = useReactFlow();
 
   return (
     <Panel position="top-right">
       <button onClick={() => updateNode('1', { style: { width: 200, height: 100 } })}>Resize node</button>
+      <button
+        onClick={() =>
+          setNodes(([first, ...rest]) => [
+            { id: '3', data: { label: 'Node 3' }, position: { x: 0, y: 200 } },
+            first,
+            { id: '4', data: { label: 'Node 4' }, position: { x: 200, y: 0 } },
+            ...rest,
+          ])
+        }
+      >
+        Insert nodes
+      </button>
     </Panel>
   );
 }
@@ -39,7 +51,7 @@ export default function OnNodesChangeFlow() {
       nodeDragThreshold={0}
       defaultViewport={{ x: 100, y: 100, zoom: 1 }}
     >
-      <ResizeButton />
+      <Buttons />
     </ReactFlow>
   );
 }
