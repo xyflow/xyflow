@@ -73,7 +73,7 @@ export function BatchProvider<NodeType extends Node = Node, EdgeType extends Edg
 
   const edgeQueueHandler = (queueItems: QueueItem<EdgeType>[]) => {
     const { edges = [], edgeLookup } = edgesStore.getState();
-    const { setEdges, hasDefaultEdges, onEdgesChange } = optionsStore.getState();
+    const { setEdges, hasDefaultEdges, onEdgesChange, onEdgesChangeMiddlewareMap } = optionsStore.getState();
 
     let next = edges;
     for (const payload of queueItems) {
@@ -83,11 +83,18 @@ export function BatchProvider<NodeType extends Node = Node, EdgeType extends Edg
     if (hasDefaultEdges) {
       setEdges(next);
     } else if (onEdgesChange) {
-      const changes = getElementsDiffChanges({
+      let changes = getElementsDiffChanges({
         items: next,
         lookup: edgeLookup,
       }) as EdgeChange<EdgeType>[];
-      onEdgesChange?.(new EdgeChangeset(changes));
+
+      for (const middleware of onEdgesChangeMiddlewareMap.values()) {
+        changes = middleware(changes);
+      }
+
+      if (changes.length > 0 || onEdgesChangeMiddlewareMap.size === 0) {
+        onEdgesChange(new EdgeChangeset(changes));
+      }
     }
   };
   const edgeQueue = useQueue<EdgeType>(edgeQueueHandler);
