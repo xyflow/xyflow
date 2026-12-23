@@ -334,7 +334,9 @@ export const getViewportForBounds = (
   const yZoom = (height - p.y) / bounds.height;
 
   // We calculate the new x, y, zoom for a centered view
-  const zoom = Math.min(xZoom, yZoom);
+  // A point has no extent to fit. Keep a finite maxZoom when supplied, otherwise use unit zoom.
+  const zoom =
+    bounds.width === 0 && bounds.height === 0 ? (Number.isFinite(maxZoom) ? maxZoom : 1) : Math.min(xZoom, yZoom);
   const clampedZoom = clamp(zoom, minZoom, maxZoom);
 
   const boundsCenterX = bounds.x + bounds.width / 2;
