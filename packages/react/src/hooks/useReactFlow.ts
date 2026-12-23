@@ -5,6 +5,7 @@ import {
   getOverlappingArea,
   isRectFullyOverlapped,
   isRectObject,
+  isInternalNodeBase,
   nodeToRect,
   RemoveChange,
   withResolvers,
@@ -215,14 +216,23 @@ export function useReactFlow<NodeType extends Node = Node, EdgeType extends Edge
       }
 
       const { nodeOrigin } = optionsStore.getState();
-      return (nodes || nodesStore.getState().nodes).filter((n) => {
-        const internalNode = nodesStore.getState().nodeLookup.get(n.id);
+      const { nodeLookup, nodes: currentNodes } = nodesStore.getState();
+      return (nodes || currentNodes).filter((n) => {
+        const internalNode = nodeLookup.get(n.id);
 
         if (internalNode && !isRect && (n.id === nodeOrRect.id || !internalNode.internals.positionAbsolute)) {
           return false;
         }
 
         const currNodeRect = nodeToRect(hasNodesOption ? n : internalNode!, nodeOrigin);
+        // Candidate nodes retain their own positions; only resolve the parent's offset.
+        if (hasNodesOption && n.parentId && !isInternalNodeBase(n)) {
+          const parent = nodeLookup.get(n.parentId);
+          if (parent) {
+            currNodeRect.x += parent.internals.positionAbsolute.x;
+            currNodeRect.y += parent.internals.positionAbsolute.y;
+          }
+        }
         const overlappingArea = getOverlappingArea(currNodeRect, nodeRect);
         const partiallyVisible = partially && overlappingArea > 0;
 

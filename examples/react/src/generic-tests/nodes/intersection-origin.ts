@@ -25,6 +25,13 @@ export default {
         data: { label: 'child' },
       },
       {
+        id: 'target-probe',
+        position: { x: 450, y: 450 },
+        width: 10,
+        height: 10,
+        data: { label: 'target probe' },
+      },
+      {
         id: 'probe',
         type: 'intersectionOrigin',
         position: { x: 0, y: 700 },
