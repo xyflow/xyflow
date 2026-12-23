@@ -181,6 +181,23 @@ test.describe('View props', () => {
       expect((await getTransform(page.locator(VIEWPORT))).scale).toBe(1);
     });
 
+    test('zooms while the zoom activation key is pressed when disabled', async ({ page }) => {
+      await gotoViewProps(page, 'prevent-scrolling');
+      await recordWheelEvents(page);
+
+      await page.locator(PANE).hover();
+      await page.keyboard.down('z');
+      await page.mouse.wheel(0, 100);
+
+      await expect.poll(() => getWheelDefaultPrevented(page)).toEqual([true]);
+      await expect.poll(async () => (await getTransform(page.locator(VIEWPORT))).scale).toBeLessThan(1);
+
+      await page.keyboard.up('z');
+      await page.mouse.wheel(0, 100);
+
+      await expect.poll(() => getWheelDefaultPrevented(page)).toEqual([true, false]);
+    });
+
     // Safari doesn't scroll the page for wheel events over an element with a non-passive wheel listener
     // when the root sets `overscroll-behavior-y: none`, even if the listener never calls preventDefault().
     // The flow must not bind its wheel listener when no wheel interaction is enabled. See #6199.

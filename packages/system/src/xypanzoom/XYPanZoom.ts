@@ -175,7 +175,7 @@ export function XYPanZoom({
         })
       : createZoomOnScrollHandler({
           noWheelClassName,
-          preventScrolling,
+          preventScrolling: preventScrolling || zoomActivationKeyPressed,
           d3ZoomHandler,
         });
 
