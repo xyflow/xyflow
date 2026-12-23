@@ -24,4 +24,19 @@ test.describe('intersection helpers with a non-default node origin', () => {
       expect(result[name]).toEqual(expected);
     });
   }
+
+  test('explicit React child candidates use absolute coordinates and preserve overrides', async ({ page }) => {
+    test.skip(FRAMEWORK !== 'react', 'React Flow accepts user-supplied candidate positions');
+    const result = JSON.parse((await page.getByTestId('intersection-result').textContent())!);
+    expect(result).toMatchObject({
+      explicitChild: ['child'],
+      explicitChildFull: ['child'],
+      childByNodeId: ['child'],
+      internalChild: ['child'],
+      movedChildOutside: [],
+      movedChildHit: ['child'],
+      childOwnOrigin: ['child'],
+      externalChild: ['external'],
+    });
+  });
 });
