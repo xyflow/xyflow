@@ -14,6 +14,8 @@
 }
 
 .xy-flow {
+  color-scheme: light dark;
+
   --xy-theme-selected: var(--xy-theme-primary);
   --xy-theme-hover: light-dark(#c5c5c5, #7a7d86);
   --xy-theme-edge-hover: light-dark(#222222, #f6f7f5);

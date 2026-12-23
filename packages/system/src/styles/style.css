@@ -1,4 +1,6 @@
 .xy-flow {
+  color-scheme: light dark;
+
   --xy-node-color-default: light-dark(CanvasText, #f8f8f8);
   --xy-node-border-default: 1px solid light-dark(#1a192b, #3c3c3c);
   --xy-node-background-color-default: light-dark(#fff, #1e1e1e);
