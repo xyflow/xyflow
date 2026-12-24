@@ -65,6 +65,16 @@ test.describe('Click connections', () => {
 
     await expect(page.locator(`.${FRAMEWORK}-flow__edge`)).toHaveCount(1);
     await expect.poll(() => events.filter((event) => event.startsWith('click-connect-end')).length).toBe(1);
+    const endState = JSON.parse(
+      events.find((event) => event.startsWith('click-connect-end'))!.slice('click-connect-end '.length)
+    );
+    expect(endState).toMatchObject({
+      isValid: true,
+      fromNode: { id: '1' },
+      fromHandle: { nodeId: '1', type: 'source' },
+      toNode: { id: '2' },
+      toHandle: { nodeId: '2', type: 'target' },
+    });
   });
 
   test('dragging a selection does not cancel a pending click connection', async ({ page }) => {

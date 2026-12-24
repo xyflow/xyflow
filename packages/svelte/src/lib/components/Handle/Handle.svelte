@@ -9,9 +9,6 @@
     ConnectionMode,
     getHostForElement,
     type NodeConnection,
-    type Optional,
-    type ConnectionState,
-    type FinalConnectionState,
     type Connection
   } from '@xyflow/system';
 
@@ -175,7 +172,7 @@
     const isValidConnectionHandler = isValidConnection ?? store.isValidConnection;
 
     const { connectionMode, clickConnectStartHandle, flowId, nodeLookup } = store;
-    const { connection, isValid } = XYHandle.isValid(event, {
+    const result = XYHandle.isValid(event, {
       handle: {
         nodeId,
         id: handleId,
@@ -192,19 +189,21 @@
       nodeLookup
     });
 
-    if (isValid && connection) {
-      onConnectExtended(connection);
+    if (result.isValid && result.connection) {
+      onConnectExtended(result.connection);
     }
 
-    const connectionClone = structuredClone($state.snapshot(store.connection)) as Optional<
-      ConnectionState,
-      'inProgress'
-    >;
-    delete connectionClone.inProgress;
-    connectionClone.toPosition = connectionClone.toHandle
-      ? connectionClone.toHandle.position
-      : null;
-    store.onclickconnectend?.(event, connectionClone as FinalConnectionState);
+    store.onclickconnectend?.(
+      event,
+      XYHandle.getClickConnectEndState(event, {
+        fromHandle: clickConnectStartHandle,
+        result,
+        nodeLookup,
+        connectionMode,
+        domNode: store.domNode,
+        transform: [store.viewport.x, store.viewport.y, store.viewport.zoom]
+      })
+    );
 
     store.clickConnectStartHandle = null;
   }
