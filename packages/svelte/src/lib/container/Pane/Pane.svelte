@@ -80,6 +80,7 @@
 
   // Used to prevent click events when the user lets go of the selectionKey during a selection
   let selectionInProgress = false;
+  let resetSelectionTimeout: ReturnType<typeof setTimeout> | undefined;
 
   // Used for auto pan when approaching the edges of the container during selection
   let autoPanId: number = 0;
@@ -117,6 +118,7 @@
 
     (event.target as Partial<Element>)?.setPointerCapture?.(event.pointerId);
 
+    clearTimeout(resetSelectionTimeout);
     selectionInProgress = false;
     autoPanStarted = false;
 
@@ -298,6 +300,11 @@
 
     if (selectionInProgress) {
       onselectionend?.(event);
+
+      // A touch selection is not followed by a click, so we make sure that the next click is not prevented
+      resetSelectionTimeout = setTimeout(() => {
+        selectionInProgress = false;
+      }, 0);
     }
 
     cleanupAutoPan();
@@ -368,7 +375,7 @@
   onpointerup={onPointerUp}
   onpointercancel={isSelectionEnabled ? onPointerCancel : undefined}
   oncontextmenu={wrapHandler(onContextMenu, container)}
-  onclickcapture={isSelectionEnabled ? onClickCapture : undefined}
+  onclickcapture={onClickCapture}
 >
   {@render children()}
 </div>
