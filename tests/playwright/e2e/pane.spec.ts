@@ -261,6 +261,33 @@ test.describe('Pane non-default', () => {
           await page.keyboard.up('Shift');
         }
       });
+
+      test('a node can be selected with a tap after a touch selection', async ({ page, browserName }) => {
+        test.skip(browserName !== 'chromium', 'CDP touch input is only available in Chromium.');
+
+        const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+        const node = page.locator(`.${FRAMEWORK}-flow__node`).first();
+        const selection = page.locator(`.${FRAMEWORK}-flow__selection`);
+
+        await expect(pane).toBeAttached();
+
+        const { start, end } = await getPaneDragPoints(pane);
+
+        await page.keyboard.down('Shift');
+        await expect(pane).toHaveClass(/selection/);
+
+        try {
+          await withTouchDrag(page, start, end, async () => {
+            await expect(selection).toBeVisible();
+          });
+        } finally {
+          await page.keyboard.up('Shift');
+        }
+
+        await expect(node).not.toHaveClass(/selected/);
+        await node.tap();
+        await expect(node).toHaveClass(/selected/);
+      });
     });
 
     test('primary mouse drag still creates a selection marquee', async ({ page }) => {

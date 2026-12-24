@@ -69,6 +69,7 @@ const connectionInProgress = toRef(() => connection.value.inProgress);
 
 // Used to prevent click events when the user lets go of the selectionKey during a selection
 let selectionInProgress = false;
+let resetSelectionTimeout: ReturnType<typeof setTimeout> | undefined;
 // Used to prevent the click that follows dropping a dragged connection on the pane
 let connectionEndedOnPane = false;
 let selectionStarted = false;
@@ -226,6 +227,7 @@ function onPointerDown(event: PointerEvent) {
   const { x, y } = getEventPosition(event, containerBounds.value);
 
   selectionStarted = true;
+  clearTimeout(resetSelectionTimeout);
   selectionInProgress = false;
   autoPanStarted = false;
 
@@ -389,10 +391,11 @@ function onPointerUp(event: PointerEvent) {
   if (selectionInProgress) {
     nodesSelectionActive.value = selectedNodeIds.value.size > 0;
     emits.selectionEnd(event);
-  }
 
-  if (selectionKeyPressed) {
-    selectionInProgress = false;
+    // a touch selection is not followed by a click, so we make sure that the next click is not prevented
+    resetSelectionTimeout = setTimeout(() => {
+      selectionInProgress = false;
+    }, 0);
   }
 
   selectionStarted = false;
@@ -419,7 +422,7 @@ export default {
     class="vue-flow__pane vue-flow__container"
     :class="{ selection: isSelecting }"
     @click="(event) => (hasActiveSelection ? undefined : wrapHandler(onClick, container)(event))"
-    @click.capture="(event) => (hasActiveSelection ? onClickCapture(event) : undefined)"
+    @click.capture="onClickCapture"
     @contextmenu="wrapHandler(onContextMenu, container)($event)"
     @wheel.passive="wrapHandler(onWheel, container)($event)"
     @pointerenter="(event) => (hasActiveSelection ? undefined : emits.paneMouseEnter(event))"

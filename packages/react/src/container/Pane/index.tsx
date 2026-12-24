@@ -101,6 +101,7 @@ export function Pane({
 
   // Used to prevent click events when the user lets go of the selectionKey during a selection
   const selectionInProgress = useRef<boolean>(false);
+  const resetSelectionTimeout = useRef<ReturnType<typeof setTimeout>>();
 
   // Used for auto pan when approaching the edges of the container during selection
   const position = useRef<XYPosition>({ x: 0, y: 0 });
@@ -181,6 +182,7 @@ export function Pane({
 
     (event.target as Partial<Element>)?.setPointerCapture?.(event.pointerId);
 
+    clearTimeout(resetSelectionTimeout.current);
     selectionInProgress.current = false;
 
     const { x, y } = getEventPosition(event.nativeEvent, containerBounds.current);
@@ -364,6 +366,11 @@ export function Pane({
       if (optionsStore.getState().nodesSelectionActive !== nodesSelectionActive) {
         optionsStore.setState({ nodesSelectionActive });
       }
+
+      // A touch selection is not followed by a click, so we make sure that the next click is not prevented
+      resetSelectionTimeout.current = setTimeout(() => {
+        selectionInProgress.current = false;
+      }, 0);
     }
 
     cleanupAutoPan();
@@ -387,7 +394,7 @@ export function Pane({
       onPointerUp={onPointerUp}
       onPointerCancel={isSelectionEnabled ? onPointerCancel : undefined}
       onPointerDownCapture={isSelectionEnabled ? onPointerDownCapture : undefined}
-      onClickCapture={isSelectionEnabled ? onClickCapture : undefined}
+      onClickCapture={onClickCapture}
       onPointerLeave={onPaneMouseLeave}
       ref={container}
       style={containerStyle}
