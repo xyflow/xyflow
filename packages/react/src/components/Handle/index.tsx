@@ -17,9 +17,6 @@ import {
   type HandleType,
   ConnectionMode,
   OnConnect,
-  ConnectionState,
-  FinalConnectionState,
-  Optional,
 } from '@xyflow/system';
 
 import { useReactFlowStoreApi } from '../../hooks/useReactFlowStore';
@@ -190,7 +187,7 @@ function HandleComponent(
       isValidConnection: isValidConnectionStore,
       rfId: flowId,
     } = optionsStore.getState();
-    const { connectionClickStartHandle, connection: connectionState } = connectionStore.getState();
+    const { connectionClickStartHandle } = connectionStore.getState();
     const { nodeLookup } = nodesStore.getState();
 
     // the click that ends a connection drag on this handle shouldn't start a click connection
@@ -210,7 +207,7 @@ function HandleComponent(
 
     const doc = getHostForElement(event.target);
     const isValidConnectionHandler = isValidConnection || isValidConnectionStore;
-    const { connection, isValid } = XYHandle.isValid(event.nativeEvent, {
+    const result = XYHandle.isValid(event.nativeEvent, {
       handle: {
         nodeId,
         id: handleId,
@@ -227,14 +224,21 @@ function HandleComponent(
       nodeLookup,
     });
 
-    if (isValid && connection) {
-      onConnectExtended(connection);
+    if (result.isValid && result.connection) {
+      onConnectExtended(result.connection);
     }
 
-    const connectionClone = structuredClone(connectionState) as Optional<ConnectionState, 'inProgress'>;
-    delete connectionClone.inProgress;
-    connectionClone.toPosition = connectionClone.toHandle ? connectionClone.toHandle.position : null;
-    onClickConnectEnd?.(event as unknown as MouseEvent, connectionClone as FinalConnectionState);
+    onClickConnectEnd?.(
+      event as unknown as MouseEvent,
+      XYHandle.getClickConnectEndState(event.nativeEvent, {
+        fromHandle: connectionClickStartHandle,
+        result,
+        nodeLookup,
+        connectionMode,
+        domNode: optionsStore.getState().domNode,
+        transform: viewportStore.getState().transform,
+      })
+    );
 
     updateConnectionClickStart(null);
   };
