@@ -124,6 +124,48 @@ test.describe('View props', () => {
     expect(await getTransform(viewport)).toEqual({ translateX: -100, translateY: -100, scale: 1 });
   });
 
+  test('fitView respects translateExtent', async ({ page }) => {
+    await gotoViewProps(page, 'translate-extent-fit-view');
+
+    const viewport = page.locator(VIEWPORT);
+    const pane = (await page.locator(PANE).boundingBox())!;
+    const initialTransform = await getTransform(viewport);
+
+    // the extent is smaller than the pane, so there is no room for panning and the viewport must not jump
+    await drag(page, { x: pane.x + pane.width - 50, y: pane.y + pane.height - 50 }, { x: -10, y: -10 });
+    expect(await getTransform(viewport)).toEqual(initialTransform);
+  });
+
+  test('fitView respects translateExtent inside of a scaled parent', async ({ page }) => {
+    await page.addInitScript(() => {
+      const styleSheet = new CSSStyleSheet();
+      styleSheet.replaceSync('body { transform: scale(0.5); }');
+      document.adoptedStyleSheets = [styleSheet];
+    });
+    await gotoViewProps(page, 'translate-extent-fit-view');
+
+    const viewport = page.locator(VIEWPORT);
+    const pane = (await page.locator(PANE).boundingBox())!;
+    expect(pane.width).toBe(page.viewportSize()!.width / 2);
+
+    const initialTransform = await getTransform(viewport);
+
+    await drag(page, { x: pane.x + pane.width - 25, y: pane.y + pane.height - 25 }, { x: -10, y: -10 });
+    expect(await getTransform(viewport)).toEqual(initialTransform);
+  });
+
+  test('a changed translateExtent restricts panning', async ({ page }) => {
+    test.skip(FRAMEWORK !== 'svelte', 'React Flow and Vue Flow update it in their stores');
+
+    await gotoViewProps(page, 'translate-extent-change.svelte');
+    await page.locator(NODE).click();
+
+    // the new extent is 20px wider and higher than the pane
+    const pane = (await page.locator(PANE).boundingBox())!;
+    await drag(page, { x: pane.x + 600, y: pane.y + 400 }, { x: -100, y: -100 });
+    expect(await getTransform(page.locator(VIEWPORT))).toEqual({ translateX: -20, translateY: -20, scale: 1 });
+  });
+
   test('nodeExtent keeps nodes inside of the extent', async ({ page }) => {
     await gotoViewProps(page, 'node-extent');
 

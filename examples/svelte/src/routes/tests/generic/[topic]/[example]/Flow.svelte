@@ -16,7 +16,7 @@
 	let nodes = $state.raw(flowConfig.flowProps?.nodes ?? []);
 	let edges = $state.raw(flowConfig.flowProps?.edges ?? []);
 
-	const flowProps: SvelteFlowProps = { ...flowConfig.flowProps };
+	const flowProps: SvelteFlowProps = $derived({ ...flowConfig.flowProps });
 </script>
 
 <svelte:head>
