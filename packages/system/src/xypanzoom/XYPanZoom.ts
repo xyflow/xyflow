@@ -6,6 +6,7 @@ import {
   type CoordinateExtent,
   type Viewport,
   type PanZoomTransformOptions,
+  type SetViewportOptions,
   type PanZoomUpdateOptions,
   type PanZoomParams,
   type PanZoomInstance,
@@ -269,8 +270,14 @@ export function XYPanZoom({
     return contrainedTransform;
   }
 
-  async function setViewport(viewport: Viewport, options?: PanZoomTransformOptions) {
-    const nextTransform = viewportToTransform(viewport);
+  async function setViewport(viewport: Viewport, options?: SetViewportOptions) {
+    let nextTransform = viewportToTransform(viewport);
+
+    // d3-zoom doesn't apply the translateExtent to transforms that are set directly. Without this,
+    // the viewport would jump back into the extent on the next user interaction.
+    if (options?.extent) {
+      nextTransform = d3ZoomInstance.constrain()(nextTransform, options.extent, d3ZoomInstance.translateExtent());
+    }
 
     return setTransform(nextTransform, options);
   }

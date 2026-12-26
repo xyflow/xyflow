@@ -416,6 +416,10 @@ export async function fitViewport<
     duration: options?.duration,
     ease: options?.ease,
     interpolate: options?.interpolate,
+    extent: [
+      [0, 0],
+      [width, height],
+    ],
   });
 }
 

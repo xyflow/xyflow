@@ -100,3 +100,16 @@ test.describe('Viewport transitions', () => {
     expect(await getTransform(viewport)).toEqual(transformAfterDrag);
   });
 });
+
+test('setCenter can move the viewport outside of the translateExtent', async ({ page }) => {
+  await page.goto('/tests/generic/viewport/transitions-translate-extent');
+  await page.getByRole('button', { name: 'set center briefly', exact: true }).click();
+  await expect(getStatus(page)).toHaveText('set center briefly: ended');
+
+  const pane = (await page.locator(`.${FRAMEWORK}-flow__pane`).boundingBox())!;
+  expect(await getTransform(page.locator(`.${FRAMEWORK}-flow__viewport`))).toEqual({
+    translateX: pane.width / 2 - 1600,
+    translateY: pane.height / 2 - 1200,
+    scale: 2,
+  });
+});
