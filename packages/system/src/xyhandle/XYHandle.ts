@@ -5,6 +5,7 @@ import {
   getEventPosition,
   getHandlePosition,
   rendererPointToPoint,
+  escapeAttributeValue,
 } from '../utils';
 import {
   ConnectionMode,
@@ -286,7 +287,9 @@ function isValidHandle<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 ) {
   const isTarget = fromType === 'target';
   const handleDomNode = handle
-    ? doc.querySelector(`.${lib}-flow__handle[data-id="${flowId}-${handle?.nodeId}-${handle?.id}-${handle?.type}"]`)
+    ? doc.querySelector(
+        `.${lib}-flow__handle[data-id="${escapeAttributeValue(`${flowId}-${handle.nodeId}-${handle.id}-${handle.type}`)}"]`
+      )
     : null;
 
   const { x, y } = getEventPosition(event);
