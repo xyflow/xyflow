@@ -96,6 +96,17 @@ test.describe('View props', () => {
     expectToBeWithin(box.top, 300);
   });
 
+  test('snapToGrid snaps a dragged selection to a fractional snapGrid', async ({ page }) => {
+    await gotoViewProps(page, 'snap-to-grid-selection');
+
+    const nodes = page.locator(NODE);
+    await dragNode(page, nodes.nth(0), { x: 40, y: 40 });
+
+    // the first node snaps from (140, 140) to (137.5, 137.5) and the second one keeps its distance to it
+    await expect(nodes.nth(0)).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 137.5, 137.5)');
+    await expect(nodes.nth(1)).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 337.75, 250)');
+  });
+
   test('onlyRenderVisibleElements only renders nodes inside of the view', async ({ page }) => {
     await gotoViewProps(page, 'only-render-visible-elements');
 
