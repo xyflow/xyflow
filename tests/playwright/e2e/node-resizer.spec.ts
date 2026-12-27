@@ -63,3 +63,35 @@ test.describe('NodeResizer', () => {
     expectToBeWithin(resizedBox.x + resizedBox.width, childBox.x + childBox.width);
   });
 });
+
+test.describe('NodeResizer touch', () => {
+  test.use({ hasTouch: true });
+
+  test('keeps resizing when the resizer props change during the gesture', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'touch gestures are dispatched through CDP');
+
+    await page.goto('/tests/generic/nodes/touch-resize');
+
+    const node = page.locator(`.${FRAMEWORK}-flow__node`);
+    const handle = node.locator(`.${FRAMEWORK}-flow__resize-control.handle.bottom.right`);
+    await expect(handle).toBeVisible();
+
+    const handleBox = (await handle.boundingBox())!;
+    const x = handleBox.x + handleBox.width / 2;
+    const y = handleBox.y + handleBox.height / 2;
+
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, touchPoints: { x: number; y: number }[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+
+    await touch('touchStart', [{ x, y }]);
+    for (const distance of [20, 40, 60]) {
+      await touch('touchMove', [{ x: x + distance, y: y + distance }]);
+      // every step renders the node again before the next one starts
+      await expect(node).toHaveCSS('width', `${100 + distance}px`);
+    }
+    await touch('touchEnd', []);
+
+    await expect(page.getByTestId('finished-width')).toHaveText('160');
+  });
+});

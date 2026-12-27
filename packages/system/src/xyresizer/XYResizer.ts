@@ -99,6 +99,7 @@ function nodeToChildExtent(
 export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: XYResizerParams): XYResizerInstance {
   const selection = select(domNode);
 
+  // the current `update` params, read by the drag behaviour below on every event
   let params = {
     controlDirection: getControlDirection('bottom-right'),
     boundaries: {
@@ -110,26 +111,14 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
     resizeDirection: undefined as ResizeControlDirection | undefined,
     keepAspectRatio: false,
   };
+  let onResizeStart: OnResizeStart | undefined;
+  let onResize: OnResize | undefined;
+  let onResizeEnd: OnResizeEnd | undefined;
+  let shouldResize: ShouldResize | undefined;
 
-  function update({
-    controlPosition,
-    boundaries,
-    keepAspectRatio,
-    resizeDirection,
-    onResizeStart,
-    onResize,
-    onResizeEnd,
-    shouldResize,
-  }: XYResizerUpdateParams) {
+  function createDragHandler() {
     let prevValues = { ...initPrevValues };
     let startValues = { ...initStartValues };
-
-    params = {
-      boundaries,
-      resizeDirection,
-      keepAspectRatio,
-      controlDirection: getControlDirection(controlPosition),
-    };
 
     let node: InternalNodeBase | undefined = undefined;
     let containerBounds: DOMRect | null = null;
@@ -138,7 +127,7 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
     let nodeExtent: CoordinateExtent | undefined = undefined;
     let childExtent: CoordinateExtent | undefined = undefined;
 
-    const dragHandler = drag<HTMLDivElement, unknown>()
+    return drag<HTMLDivElement, unknown>()
       .on('start', (event: ResizeDragEvent) => {
         const { nodeLookup, transform, snapGrid, snapToGrid, nodeOrigin, paneDomNode } = getStoreItems();
         node = nodeLookup.get(nodeId);
@@ -357,8 +346,26 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
         onResizeEnd?.(event, { ...prevValues });
         onEnd?.({ ...prevValues });
       });
+  }
+
+  // created once: a new drag behaviour would not know about a running touch gesture and drop it
+  const dragHandler = createDragHandler();
+
+  function update(updateParams: XYResizerUpdateParams) {
+    params = {
+      boundaries: updateParams.boundaries,
+      resizeDirection: updateParams.resizeDirection,
+      keepAspectRatio: updateParams.keepAspectRatio,
+      controlDirection: getControlDirection(updateParams.controlPosition),
+    };
+    onResizeStart = updateParams.onResizeStart;
+    onResize = updateParams.onResize;
+    onResizeEnd = updateParams.onResizeEnd;
+    shouldResize = updateParams.shouldResize;
+
     selection.call(dragHandler);
   }
+
   function destroy() {
     selection.on('.drag', null);
   }
