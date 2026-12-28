@@ -23,11 +23,6 @@ export type PanZoomTransformOptions = {
   interpolate?: 'smooth' | 'linear';
 };
 
-export type SetViewportOptions = PanZoomTransformOptions & {
-  /** Extent of the pane. If it's set, the viewport is kept inside of the `translateExtent` */
-  extent?: CoordinateExtent;
-};
-
 export type OnPanZoom = (event: MouseEvent | TouchEvent | null, viewport: Viewport) => void;
 
 export type PanZoomUpdateOptions = {
@@ -55,11 +50,12 @@ export type PanZoomInstance = {
   update: (params: PanZoomUpdateOptions) => void;
   destroy: () => void;
   getViewport: () => Viewport;
-  setViewport: (viewport: Viewport, options?: SetViewportOptions) => Promise<boolean>;
+  setViewport: (viewport: Viewport, options?: PanZoomTransformOptions) => Promise<boolean>;
   setViewportConstrained: (
     viewport: Viewport,
     extent: CoordinateExtent,
-    translateExtent: CoordinateExtent
+    translateExtent: CoordinateExtent,
+    options?: PanZoomTransformOptions
   ) => Promise<ZoomTransform | undefined>;
   setScaleExtent: (scaleExtent: [number, number]) => void;
   setTranslateExtent: (translateExtent: CoordinateExtent) => void;

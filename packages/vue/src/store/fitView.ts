@@ -33,6 +33,7 @@ export async function resolveFitView<NodeType extends Node = Node, EdgeType exte
       panZoom: state.panZoom,
       minZoom: state.minZoom,
       maxZoom: state.maxZoom,
+      translateExtent: state.translateExtent,
     },
     {
       padding: options?.padding,
