@@ -32,6 +32,7 @@
     SelectionMode,
     getEventPosition,
     getNodesInside,
+    hasNoKeyClass,
     calcAutoPan,
     pointToRendererPoint,
     rendererPointToPoint,
@@ -99,8 +100,7 @@
 
     const eventTargetIsContainer = event.target === container;
 
-    const isNoKeyEvent =
-      !eventTargetIsContainer && !!(event.target as HTMLElement).closest('.nokey');
+    const isNoKeyEvent = !eventTargetIsContainer && hasNoKeyClass(event);
 
     const isSelectionActive =
       (selectionOnDragActive && eventTargetIsContainer) || store.selectionKeyPressed;

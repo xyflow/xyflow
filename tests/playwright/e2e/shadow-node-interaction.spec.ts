@@ -58,6 +58,21 @@ test.describe('Interaction markers in custom nodes', () => {
       await expect.poll(() => getPosition(node)).not.toBe(before);
     });
 
+    test(`nokey on ${marker} lets the control receive Shift+pointerdown`, async ({ page }) => {
+      await page.goto('/tests/generic/nodes/general');
+      const node = page.locator(`${NODE}[data-id="Node-1"]`);
+      await expect(node).toBeVisible();
+      const control = await mountControl(node, 'nokey', marker);
+      await control.evaluate((element) => {
+        element.addEventListener('pointerdown', () => element.setAttribute('data-pressed', 'true'));
+      });
+      await page.keyboard.down('Shift');
+      await expect(page.locator(`.${FRAMEWORK}-flow__pane`)).toHaveClass(/selection/);
+      await control.click();
+      await page.keyboard.up('Shift');
+      await expect(control).toHaveAttribute('data-pressed', 'true');
+    });
+
     test(`nodrag on ${marker} prevents node dragging`, async ({ page }) => {
       await page.goto('/tests/generic/pane/interaction');
       const node = page.locator(`${NODE}[data-id="a"]`);
@@ -114,6 +129,17 @@ test.describe('Interaction markers in custom nodes', () => {
     await page.mouse.wheel(0, 100);
     await expect.poll(() => control.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     await expectToStay(() => getTransform(viewport), before);
+  });
+
+  test('an outer nowheel marker does not disable zoom inside a shadow-root flow', async ({ page }) => {
+    await page.goto('/examples/shadow-dom');
+    const pane = page.locator(`.${FRAMEWORK}-flow__pane`);
+    const viewport = page.locator(VIEWPORT);
+    await pane.evaluate((element) => (element.getRootNode() as ShadowRoot).host.classList.add('nowheel'));
+    await pane.hover();
+    const before = await getTransform(viewport);
+    await page.mouse.wheel(0, -100);
+    await expect.poll(async () => (await getTransform(viewport)).scale).toBeGreaterThan(before.scale);
   });
 
   test('a drag handle outside the node does not start dragging', async ({ page }) => {

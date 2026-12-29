@@ -7,6 +7,7 @@ import {
   getEventPosition,
   getNodesInside,
   getSelectionChanges,
+  hasNoKeyClass,
   NodeChangeset,
   pointToRendererPoint,
   rendererPointToPoint,
@@ -205,7 +206,7 @@ function onPointerDown(event: PointerEvent) {
 
   const eventTargetIsContainer = event.target === container.value;
   // a child opts out of being swallowed by this capture handler with `nokey`
-  const isNoKeyEvent = !eventTargetIsContainer && !!(event.target as HTMLElement).closest?.('.nokey');
+  const isNoKeyEvent = !eventTargetIsContainer && hasNoKeyClass(event);
   // holding the selection key starts a box over a node or edge too; `selectionOnDrag` only starts one on the pane
   const isSelectionActive = (selectionOnDrag.value && eventTargetIsContainer) || selectionKeyPressed;
 
