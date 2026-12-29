@@ -11,6 +11,7 @@ import {
 import cc from 'classcat';
 import {
   getNodesInside,
+  hasNoKeyClass,
   getEventPosition,
   SelectionMode,
   areSetsEqual,
@@ -172,7 +173,7 @@ export function Pane({
 
     const eventTargetIsContainer = event.target === container.current;
     // if a child element has the 'nokey' class, we don't want to swallow the event and don't start a selection
-    const isNoKeyEvent = !eventTargetIsContainer && !!(event.target as HTMLElement).closest('.nokey');
+    const isNoKeyEvent = !eventTargetIsContainer && hasNoKeyClass(event.nativeEvent);
     const isSelectionActive = (selectionOnDrag && eventTargetIsContainer) || selectionKeyPressed;
 
     if (isNoKeyEvent || !isSelecting || !isSelectionActive || event.button !== 0 || !event.isPrimary) {

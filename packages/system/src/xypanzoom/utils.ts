@@ -5,6 +5,7 @@ import { transition } from 'd3-transition';
 import { type D3SelectionInstance, type Viewport } from '../types';
 import { isMacOs } from '../utils';
 import { type D3ZoomInputEvent } from '../utils/events';
+import { hasEventSelector } from '../utils/event-selector';
 
 export const transformToViewport = (transform: ZoomTransform): Viewport => ({
   x: transform.x,
@@ -20,9 +21,7 @@ export const isWrappedWithClass = (event: D3ZoomInputEvent, className: string | 
     return false;
   }
 
-  const target = event.target;
-
-  return target instanceof Element && !!target.closest(`.${className}`);
+  return hasEventSelector(event, `.${className}`);
 };
 
 export const isLeftClickPan = (panOnDrag: boolean | number[]) =>

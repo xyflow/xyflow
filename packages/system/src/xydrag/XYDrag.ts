@@ -12,7 +12,8 @@ import {
   rectToBox,
   getNodeExtent,
 } from '../utils';
-import { calculateSnapOffset, getDragItems, getEventHandlerParams, hasSelector, getDragItemExtent } from './utils';
+import { hasEventSelector } from '../utils/event-selector';
+import { calculateSnapOffset, getDragItems, getEventHandlerParams, getDragItemExtent } from './utils';
 import type {
   NodeBase,
   NodeDragItem,
@@ -478,7 +479,6 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       }
     })
     .filter((event: MouseEvent) => {
-      const target = event.target;
       const boundNode = domNode;
 
       if (!boundNode) {
@@ -487,8 +487,8 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 
       const isDraggable =
         !event.button &&
-        (!noDragClassName || !hasSelector(target, `.${noDragClassName}`, boundNode)) &&
-        (!handleSelector || hasSelector(target, handleSelector, boundNode));
+        (!noDragClassName || !hasEventSelector(event, `.${noDragClassName}`, boundNode)) &&
+        (!handleSelector || hasEventSelector(event, handleSelector, boundNode));
 
       return isDraggable;
     });

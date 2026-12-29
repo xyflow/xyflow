@@ -28,18 +28,6 @@ export function isParentSelected<NodeType extends NodeBase>(node: NodeType, node
   return isParentSelected(parentNode, nodeLookup);
 }
 
-export function hasSelector(target: Element | EventTarget | null, selector: string, domNode: Element): boolean {
-  let current = target as Partial<Element> | null | undefined;
-
-  do {
-    if (current?.matches?.(selector)) return true;
-    if (current === domNode) return false;
-    current = current?.parentElement;
-  } while (current);
-
-  return false;
-}
-
 // looks for all selected nodes and created a NodeDragItem for each of them
 export function getDragItems<NodeType extends NodeBase>(
   nodeLookup: Map<string, InternalNodeBase<NodeType>>,
