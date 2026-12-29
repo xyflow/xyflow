@@ -1,4 +1,4 @@
-import { type Position } from './utils';
+import { type Position, type XYPosition } from './utils';
 
 export type EdgeBase<
   EdgeData extends Record<string, unknown> = Record<string, unknown>,
@@ -156,3 +156,12 @@ export type EdgeToolbarBaseProps = {
    */
   alignY?: 'top' | 'center' | 'bottom';
 };
+
+/**
+ * Configuration for auto-panning the viewport when an edge receives keyboard focus.
+ * Pass `true` to pan to the edge center, `false` to disable, or a function returning
+ * a custom `{ x, y }` center (or `null`/`undefined` to skip panning for that edge).
+ * @public
+ */
+export type AutoPanOnEdgeFocus<EdgeType extends EdgeBase = EdgeBase> =
+  boolean | ((edge: EdgeType) => XYPosition | null | undefined);

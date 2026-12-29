@@ -77,6 +77,7 @@ function ReactFlow<NodeType extends Node = Node, EdgeType extends Edge = Edge>(
     selectNodesOnDrag,
     nodesDraggable,
     autoPanOnNodeFocus,
+    autoPanOnEdgeFocus,
     nodesConnectable,
     nodesFocusable,
     nodeOrigin = defaultNodeOrigin,
@@ -196,6 +197,7 @@ function ReactFlow<NodeType extends Node = Node, EdgeType extends Edge = Edge>(
           onClickConnectEnd={onClickConnectEnd}
           nodesDraggable={nodesDraggable}
           autoPanOnNodeFocus={autoPanOnNodeFocus}
+          autoPanOnEdgeFocus={autoPanOnEdgeFocus}
           nodesConnectable={nodesConnectable}
           nodesFocusable={nodesFocusable}
           edgesFocusable={edgesFocusable}

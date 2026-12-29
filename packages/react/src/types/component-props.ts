@@ -23,6 +23,7 @@ import type {
   AriaLabelConfig,
   FinalConnectionState,
   ZIndexMode,
+  AutoPanOnEdgeFocus,
 } from '@xyflow/system';
 
 import type {
@@ -398,6 +399,13 @@ export interface ReactFlowProps<NodeType extends Node = Node, EdgeType extends E
    * @default true
    */
   autoPanOnNodeFocus?: boolean;
+  /**
+   * Controls whether the viewport should automatically pan when an edge receives keyboard focus.
+   * Pass `true` to pan to the edge center, `false` to disable, or a function returning a custom
+   * `{ x, y }` center point (or `null`/`undefined` to skip panning for that edge).
+   * @default true
+   */
+  autoPanOnEdgeFocus?: AutoPanOnEdgeFocus<EdgeType>;
   /**
    * Controls whether all nodes should be connectable or not. Individual nodes can override this
    * setting by setting their `connectable` prop.

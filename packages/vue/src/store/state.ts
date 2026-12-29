@@ -103,6 +103,7 @@ export function useState<NodeType extends Node = Node, EdgeType extends Edge = E
     autoPanOnNodeDrag: true,
     autoPanOnConnect: true,
     autoPanOnNodeFocus: true,
+    autoPanOnEdgeFocus: true,
     autoPanOnSelection: true,
     autoPanSpeed: 15,
 

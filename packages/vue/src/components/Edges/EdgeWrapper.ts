@@ -1,8 +1,8 @@
-import type { Connection, FinalConnectionState, HandleType, Position } from '@xyflow/system';
+import type { Connection, EdgePosition, FinalConnectionState, HandleType, Position } from '@xyflow/system';
 import type { Component } from 'vue';
 import type { Edge, EdgeProps, InternalNode, MouseTouchEvent } from '../../types';
-import { getEdgePosition, getMarkerId } from '@xyflow/system';
-import { computed, defineComponent, getCurrentInstance, h, inject, provide, shallowRef, toRef } from 'vue';
+import { getEdgeFocusCenter, getEdgePosition, getMarkerId, isPointInViewport } from '@xyflow/system';
+import { computed, defineComponent, getCurrentInstance, h, inject, provide, shallowRef, toRaw, toRef } from 'vue';
 import { useHandle, useVueFlow, useVueFlowStore } from '../../composables';
 import { EdgeId, EdgeRef, Slots } from '../../context';
 import { ARIA_EDGE_DESC_KEY, captureElement, createChangedPropsRenderer, devWarn, elementSelectionKeys, ErrorCode, getEdgeZIndex, resolveTypeComponent, VueFlowError } from '../../utils';
@@ -37,7 +37,7 @@ const EdgeWrapper = defineComponent({
   compatConfig: { MODE: 3 },
   props: ['id'],
   setup(props: Props) {
-    const { id: vueFlowId, addSelectedEdges, emits, removeSelectedEdges, getEdge, getInternalNode } = useVueFlow();
+    const { id: vueFlowId, addSelectedEdges, emits, removeSelectedEdges, getEdge, getInternalNode, setCenter } = useVueFlow();
 
     const store = useVueFlowStore();
 
@@ -125,6 +125,8 @@ const EdgeWrapper = defineComponent({
       onReconnectEnd,
     });
 
+    let latestEdgePosition: EdgePosition | null = null;
+
     const renderEdge = createChangedPropsRenderer();
 
     return () => {
@@ -175,6 +177,7 @@ const EdgeWrapper = defineComponent({
         return null;
       }
 
+      latestEdgePosition = edgePosition;
       const { sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition } = edgePosition;
 
       const edgeComponentProps = {
@@ -265,6 +268,7 @@ const EdgeWrapper = defineComponent({
             'onMousemove': onEdgeMouseMove,
             'onMouseleave': onEdgeMouseLeave,
             'onKeyDown': isFocusable.value ? onKeyDown : undefined,
+            'onFocus': isFocusable.value ? onFocus : undefined,
           },
           [edgeComponent, sourceAnchor, targetAnchor],
         ),
@@ -360,6 +364,39 @@ const EdgeWrapper = defineComponent({
         else {
           addSelectedEdges([storedEdge.value]);
         }
+      }
+    }
+
+    function onFocus() {
+      const currentEdge = edge.value;
+      if (
+        !currentEdge
+        || !latestEdgePosition
+        || store.disableKeyboardA11y
+        || !store.autoPanOnEdgeFocus
+        || !edgeEl.value?.matches(':focus-visible')
+      ) {
+        return;
+      }
+
+      const center = getEdgeFocusCenter({
+        edge: currentEdge,
+        ...latestEdgePosition,
+        autoPanOnEdgeFocus: store.autoPanOnEdgeFocus,
+      });
+
+      if (!center) {
+        return;
+      }
+
+      if (
+        !isPointInViewport(center, {
+          width: store.dimensions.width,
+          height: store.dimensions.height,
+          transform: toRaw(store.transform),
+        })
+      ) {
+        setCenter(center.x, center.y, { zoom: store.transform[2] });
       }
     }
   },
