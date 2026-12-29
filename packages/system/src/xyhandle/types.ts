@@ -60,10 +60,23 @@ export type IsValidParams<NodeType extends NodeBase = NodeBase, EdgeType extends
   nodeLookup: NodeLookup<InternalNodeBase<NodeType>>;
 };
 
+export type ClickConnectEndParams<NodeType extends InternalNodeBase = InternalNodeBase> = {
+  fromHandle: Pick<HandleBounds, 'nodeId' | 'id' | 'type'>;
+  result: Result;
+  nodeLookup: NodeLookup<NodeType>;
+  connectionMode: ConnectionMode;
+  domNode: Element | null;
+  transform: Transform;
+};
+
 export type XYHandleInstance = {
   onPointerDown: (event: MouseEvent | TouchEvent, params: OnPointerDownParams) => void;
   isValid: (event: MouseEvent | TouchEvent, params: IsValidParams) => Result;
   isClickAfterConnectionDrag: (handleDomNode: Element) => boolean;
+  getClickConnectEndState: <NodeType extends InternalNodeBase = InternalNodeBase>(
+    event: MouseEvent | TouchEvent,
+    params: ClickConnectEndParams<NodeType>
+  ) => FinalConnectionState<NodeType>;
 };
 
 export type Result = {

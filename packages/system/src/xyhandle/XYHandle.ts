@@ -16,10 +16,17 @@ import {
   type NodeBase,
   type EdgeBase,
   type InternalNodeBase,
+  type FinalConnectionState,
 } from '../types';
 
 import { getClosestHandle, isConnectionValid, getHandleType, getHandle } from './utils';
-import { type IsValidParams, type OnPointerDownParams, type Result, type XYHandleInstance } from './types';
+import {
+  type ClickConnectEndParams,
+  type IsValidParams,
+  type OnPointerDownParams,
+  type Result,
+  type XYHandleInstance,
+} from './types';
 
 const alwaysValid = () => true;
 
@@ -340,8 +347,60 @@ function isValidHandle<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
   return result;
 }
 
+/**
+ * Builds the connection state passed to `onClickConnectEnd`. A click connection never fills the connection store,
+ * so the state is derived from the start handle and the result of `isValid` for the clicked handle,
+ * the same way a connection drag reports it to `onConnectEnd`.
+ */
+function getClickConnectEndState<NodeType extends InternalNodeBase = InternalNodeBase>(
+  event: MouseEvent | TouchEvent,
+  { fromHandle, result, nodeLookup, connectionMode, domNode, transform }: ClickConnectEndParams<NodeType>
+): FinalConnectionState<NodeType> {
+  const fromNode = nodeLookup.get(fromHandle.nodeId);
+  const fromHandleBounds = getHandle(
+    fromHandle.nodeId,
+    fromHandle.type,
+    fromHandle.id ?? null,
+    nodeLookup,
+    connectionMode
+  );
+
+  if (!fromNode || !fromHandleBounds) {
+    return {
+      isValid: null,
+      from: null,
+      fromHandle: null,
+      fromPosition: null,
+      fromNode: null,
+      to: null,
+      toHandle: null,
+      toPosition: null,
+      toNode: null,
+      pointer: null,
+    };
+  }
+
+  const { toHandle, isValid } = result;
+  const pointer = getEventPosition(event, domNode?.getBoundingClientRect());
+  const fromHandleState: HandleBounds = { ...fromHandleBounds, nodeId: fromHandle.nodeId, type: fromHandle.type };
+
+  return {
+    isValid,
+    from: getHandlePosition(fromNode, fromHandleState, Position.Left, true),
+    fromHandle: fromHandleState,
+    fromPosition: fromHandleState.position,
+    fromNode,
+    to: toHandle && isValid ? { x: toHandle.x, y: toHandle.y } : pointToRendererPoint(pointer, transform),
+    toHandle,
+    toPosition: toHandle ? (isValid ? toHandle.position : oppositePosition[fromHandleState.position]) : null,
+    toNode: toHandle ? (nodeLookup.get(toHandle.nodeId) ?? null) : null,
+    pointer,
+  };
+}
+
 export const XYHandle: XYHandleInstance = {
   onPointerDown,
   isValid: isValidHandle,
+  getClickConnectEndState,
   isClickAfterConnectionDrag,
 };
