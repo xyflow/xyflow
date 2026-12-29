@@ -2,7 +2,6 @@
 
 .xy-flow {
   direction: ltr;
-  color-scheme: light dark;
 
   --xy-edge-stroke-default: light-dark(#b1b1b7, #3e3e3e);
   --xy-edge-stroke-width-default: 1;
