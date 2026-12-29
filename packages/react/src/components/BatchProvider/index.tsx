@@ -1,4 +1,4 @@
-import { createContext, ReactNode, useContext, useMemo } from 'react';
+import { createContext, type MutableRefObject, ReactNode, useContext, useMemo, useRef } from 'react';
 import { EdgeChange, NodeChange, NodeChangeset, EdgeChangeset } from '@xyflow/system';
 
 import { useReactFlowStoreApi } from '../../hooks/useReactFlowStore';
@@ -10,7 +10,14 @@ import { useQueue } from './useQueue';
 const BatchContext = createContext<{
   nodeQueue: Queue<Node>;
   edgeQueue: Queue<Edge>;
+  committedElementsRef: MutableRefObject<{ nodes?: Node[]; edges?: Edge[] }>;
 } | null>(null);
+
+/*
+ * An array is based on the elements of the store at the time of the call. Comparing it with
+ * newer elements would remove the ones that were added in the meantime.
+ */
+const hasOnlyUpdaters = <T,>(queueItems: QueueItem<T>[]) => queueItems.every((item) => typeof item === 'function');
 
 /**
  * This is a context provider that holds and processes the node and edge update queues
@@ -25,7 +32,23 @@ export function BatchProvider<NodeType extends Node = Node, EdgeType extends Edg
 }) {
   const { optionsStore, nodesStore, edgesStore } = useReactFlowStoreApi<NodeType, EdgeType>();
 
+  /*
+   * The latest `nodes` and `edges` props. The StoreUpdater passes them to the store in a
+   * passive effect, so the store can still be outdated when a queue gets processed.
+   */
+  const committedElementsRef = useRef<{ nodes?: Node[]; edges?: Edge[] }>({});
+
   const nodeQueueHandler = (queueItems: QueueItem<NodeType>[]) => {
+    const { nodes: committedNodes } = committedElementsRef.current;
+    if (
+      committedNodes &&
+      committedNodes !== nodesStore.getState().nodes &&
+      !optionsStore.getState().hasDefaultNodes &&
+      hasOnlyUpdaters(queueItems)
+    ) {
+      optionsStore.getState().setNodes(committedNodes as NodeType[]);
+    }
+
     const { nodes = [], nodeLookup } = nodesStore.getState();
     const { onNodesChange, fitViewQueued, onNodesChangeMiddlewareMap, setNodes, hasDefaultNodes } =
       optionsStore.getState();
@@ -72,6 +95,16 @@ export function BatchProvider<NodeType extends Node = Node, EdgeType extends Edg
   const nodeQueue = useQueue<NodeType>(nodeQueueHandler);
 
   const edgeQueueHandler = (queueItems: QueueItem<EdgeType>[]) => {
+    const { edges: committedEdges } = committedElementsRef.current;
+    if (
+      committedEdges &&
+      committedEdges !== edgesStore.getState().edges &&
+      !optionsStore.getState().hasDefaultEdges &&
+      hasOnlyUpdaters(queueItems)
+    ) {
+      optionsStore.getState().setEdges(committedEdges as EdgeType[]);
+    }
+
     const { edges = [], edgeLookup } = edgesStore.getState();
     const { setEdges, hasDefaultEdges, onEdgesChange } = optionsStore.getState();
 
@@ -93,7 +126,12 @@ export function BatchProvider<NodeType extends Node = Node, EdgeType extends Edg
   const edgeQueue = useQueue<EdgeType>(edgeQueueHandler);
 
   const value = useMemo(
-    () => ({ nodeQueue, edgeQueue }) as unknown as { nodeQueue: Queue<Node>; edgeQueue: Queue<Edge> },
+    () =>
+      ({ nodeQueue, edgeQueue, committedElementsRef }) as unknown as {
+        nodeQueue: Queue<Node>;
+        edgeQueue: Queue<Edge>;
+        committedElementsRef: MutableRefObject<{ nodes?: Node[]; edges?: Edge[] }>;
+      },
     [nodeQueue, edgeQueue]
   );
 
