@@ -291,7 +291,15 @@ const createStore = (options: Parameters<typeof getInitialState>[0]) => {
           return;
         }
 
-        const { debug, hasDefaultEdges, onEdgesChange } = get();
+        const { debug, hasDefaultEdges, onEdgesChange, onEdgesChangeMiddlewareMap } = get();
+        for (const middleware of onEdgesChangeMiddlewareMap.values()) {
+          changes = middleware(changes);
+        }
+
+        if (changes.length === 0) {
+          return;
+        }
+
         const edgeChanges = new EdgeChangeset(changes);
 
         if (debug) {
