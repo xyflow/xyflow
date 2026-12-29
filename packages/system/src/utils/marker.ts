@@ -39,7 +39,7 @@ export function createMarkerIds(
         if (marker && typeof marker === 'object') {
           const markerId = getMarkerId(marker, id);
           if (!ids.has(markerId)) {
-            markers.push({ id: markerId, color: marker.color || defaultColor, ...marker });
+            markers.push({ ...marker, id: markerId, color: marker.color || defaultColor });
             ids.add(markerId);
           }
         }
