@@ -243,7 +243,7 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
         const change: XYResizerChange = {};
         const nodeOrigin = node.origin ?? storeNodeOrigin;
 
-        const { width, height, x, y } = getDimensionsAfterResize(
+        const nextDimensions = getDimensionsAfterResize(
           startValues,
           params.controlDirection,
           pointerPosition,
@@ -253,6 +253,11 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
           nodeExtent,
           childExtent
         );
+
+        // with a resizeDirection, the size and the position on the other axis don't change
+        const { width, x } = params.resizeDirection === 'vertical' ? { width: prevWidth, x: prevX } : nextDimensions;
+        const { height, y } =
+          params.resizeDirection === 'horizontal' ? { height: prevHeight, y: prevY } : nextDimensions;
 
         const isWidthChange = width !== prevWidth;
         const isHeightChange = height !== prevHeight;
@@ -300,14 +305,8 @@ export function XYResizer({ domNode, nodeId, getStoreItems, onChange, onEnd }: X
         }
 
         if (isWidthChange || isHeightChange) {
-          change.width =
-            isWidthChange && (!params.resizeDirection || params.resizeDirection === 'horizontal')
-              ? width
-              : prevValues.width;
-          change.height =
-            isHeightChange && (!params.resizeDirection || params.resizeDirection === 'vertical')
-              ? height
-              : prevValues.height;
+          change.width = width;
+          change.height = height;
           prevValues.width = change.width;
           prevValues.height = change.height;
         }
