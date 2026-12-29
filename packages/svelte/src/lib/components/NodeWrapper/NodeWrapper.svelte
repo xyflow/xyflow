@@ -224,8 +224,8 @@
 
     if (!withinViewport) {
       store.setCenter(
-        node.position.x + (node.measured.width ?? 0) / 2,
-        node.position.y + (node.measured.height ?? 0) / 2,
+        node.internals.positionAbsolute.x + (node.measured.width ?? 0) / 2,
+        node.internals.positionAbsolute.y + (node.measured.height ?? 0) / 2,
         { zoom: viewport.zoom }
       );
     }
