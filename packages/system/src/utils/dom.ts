@@ -1,4 +1,5 @@
 import type { Transform, XYPosition, SnapGrid, Dimensions, Position, HandleBounds } from '../types';
+import { hasEventSelector } from './event-selector';
 import { isMouseEvent } from './events';
 import { snapPosition, pointToRendererPoint } from './general';
 
@@ -45,7 +46,7 @@ export function isInputDOMNode(event: KeyboardEvent): boolean {
 
   const isInput = inputTags.includes(target.nodeName) || target.hasAttribute('contenteditable');
   // when an input field is focused we don't want to trigger deletion or movement of nodes
-  return isInput || !!target.closest('.nokey');
+  return isInput || hasEventSelector(event, '.nokey');
 }
 
 /**

@@ -42,6 +42,22 @@ const getPosition = (node: Locator) => node.evaluate((element) => (element as HT
 
 test.describe('Interaction markers in custom nodes', () => {
   for (const marker of ['inner', 'host', 'light'] as const) {
+    test(`nokey on ${marker} blocks node movement and deletion from the control`, async ({ page }) => {
+      await page.goto('/tests/generic/nodes/general');
+      const node = page.locator(`${NODE}[data-id="Node-1"]`);
+      await node.click();
+      await expect(node).toHaveClass(/selected/);
+      const control = await mountControl(node, 'nokey', marker);
+      await control.evaluate((element) => (element.tabIndex = 0));
+      const before = await getPosition(node);
+      await control.press('ArrowRight');
+      await expectToStay(() => getPosition(node), before);
+      await control.press('d');
+      await expectToStay(() => node.count(), 1);
+      await node.press('ArrowRight');
+      await expect.poll(() => getPosition(node)).not.toBe(before);
+    });
+
     test(`nodrag on ${marker} prevents node dragging`, async ({ page }) => {
       await page.goto('/tests/generic/pane/interaction');
       const node = page.locator(`${NODE}[data-id="a"]`);
