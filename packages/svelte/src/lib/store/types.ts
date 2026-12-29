@@ -39,7 +39,7 @@ export type SvelteFlowStoreActions<NodeType extends Node = Node, EdgeType extend
   addSelectedEdges: (ids: string[]) => void;
   handleNodeSelection: (id: string, unselect?: boolean, nodeRef?: HTMLDivElement | null) => void;
   handleEdgeSelection: (id: string) => void;
-  moveSelectedNodes: (direction: XYPosition, factor: number) => void;
+  moveSelectedNodes: (direction: XYPosition, factor: number) => Map<string, InternalNode<NodeType>>;
   panBy: (delta: XYPosition) => Promise<boolean>;
   updateConnection: UpdateConnection<InternalNode<NodeType>>;
   cancelConnection: () => void;

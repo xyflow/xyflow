@@ -13,6 +13,7 @@ import {
   type ConnectionState,
   snapPosition,
   calculateNodePosition,
+  hasMovingAncestor,
   type SetCenterOptions,
   getHandlePosition,
   Position,
@@ -278,7 +279,7 @@ export function createStore<NodeType extends Node = Node, EdgeType extends Edge 
   function moveSelectedNodes(direction: XYPosition, factor: number) {
     const { nodeExtent, snapGrid, nodeOrigin, nodeLookup, nodesDraggable, onerror } = store;
 
-    const nodeUpdates = new Map();
+    const nodeUpdates = new Map<string, InternalNode<NodeType>>();
     /*
      * by default a node moves 5px on each key press
      * if snap grid is enabled, we use that for the velocity
@@ -289,12 +290,12 @@ export function createStore<NodeType extends Node = Node, EdgeType extends Edge 
     const xDiff = direction.x * xVelo * factor;
     const yDiff = direction.y * yVelo * factor;
 
-    for (const node of nodeLookup.values()) {
-      const isSelected =
-        node.selected &&
-        (node.draggable || (nodesDraggable && typeof node.draggable === 'undefined'));
+    const isSelected = (node: InternalNode<NodeType>) =>
+      node.selected &&
+      (node.draggable || (nodesDraggable && typeof node.draggable === 'undefined'));
 
-      if (!isSelected) {
+    for (const node of nodeLookup.values()) {
+      if (!isSelected(node) || hasMovingAncestor(node, nodeLookup, isSelected)) {
         continue;
       }
 
@@ -322,6 +323,8 @@ export function createStore<NodeType extends Node = Node, EdgeType extends Edge 
       nodeUpdates.set(node.id, node);
     }
     updateNodePositions(nodeUpdates);
+
+    return nodeUpdates;
   }
 
   function panBy(delta: XYPosition) {

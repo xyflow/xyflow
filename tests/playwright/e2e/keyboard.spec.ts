@@ -30,6 +30,33 @@ async function dragPane(page: Page) {
 }
 
 test.describe('Keyboard', () => {
+  test.describe('moving a selection in a sub flow', () => {
+    test('a child moves only once when its parent is moved too', async ({ page }) => {
+      await page.goto('/tests/generic/keyboard/sub-flow');
+
+      const node = (id: string) => page.locator(`.${FRAMEWORK}-flow__node[data-id="${id}"]`);
+      // the position of a node in flow coordinates
+      const position = (id: string) =>
+        node(id).evaluate((el) => {
+          const { e: x, f: y } = new DOMMatrix((el as HTMLElement).style.transform);
+          return { x, y };
+        });
+      await expect(node('child')).toHaveCSS('visibility', 'visible');
+
+      await node('child').focus();
+      await page.keyboard.press('Shift+ArrowRight');
+
+      await expect.poll(() => position('parent')).toEqual({ x: 20, y: 0 });
+      await expect.poll(() => position('child')).toEqual({ x: 70, y: 60 });
+      // the parent of this child can't be moved, so the child moves on its own
+      await expect.poll(() => position('locked-parent')).toEqual({ x: 400, y: 0 });
+      await expect.poll(() => position('locked-child')).toEqual({ x: 470, y: 60 });
+      await expect(page.locator(`[id^="${FRAMEWORK}-flow__aria-live"]`)).toHaveText(
+        'Moved selected node right. New position, x: 70, y: 60'
+      );
+    });
+  });
+
   test.describe('lost keyup', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/tests/generic/keyboard/general');

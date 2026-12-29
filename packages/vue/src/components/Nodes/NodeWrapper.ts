@@ -1,6 +1,6 @@
 import type { Component } from 'vue';
 import type { MouseTouchEvent, NodeProps } from '../../types';
-import { getNodeDimensions, getNodesInside, isInputDOMNode, nodeHasDimensions } from '@xyflow/system';
+import { getNodeDimensions, getNodesInside, getPositionAfterMove, isInputDOMNode, nodeHasDimensions } from '@xyflow/system';
 import {
   computed,
   defineComponent,
@@ -368,11 +368,7 @@ const NodeWrapper = defineComponent({
         );
 
         // announce the position after the move, including snapping and extent clamping
-        const positionAbsolute = nodeUpdates.get(node.id)?.internals.positionAbsolute;
-
-        if (!positionAbsolute) {
-          return;
-        }
+        const positionAbsolute = getPositionAfterMove(node, toRaw(store.nodeLookup), nodeUpdates, toRaw(store.nodeOrigin));
 
         store.ariaLiveMessage = store.ariaLabelConfig['node.a11yDescription.ariaLiveMessage']({
           direction: event.key.replace('Arrow', '').toLowerCase(),

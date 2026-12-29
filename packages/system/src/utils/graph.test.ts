@@ -8,6 +8,8 @@ import {
   getIncomers,
   getNodesBounds,
   getOutgoers,
+  getPositionAfterMove,
+  hasMovingAncestor,
   isEdgeBase,
   isNodeBase,
 } from './graph';
@@ -222,5 +224,38 @@ describe('calculateNodePosition', () => {
 
     // the child must stay inside the parent: max x = 200 - 50, max y = 100 - 50
     expect(positionAbsolute).toEqual({ x: 150, y: 50 });
+  });
+});
+
+describe('moving nodes with their ancestors', () => {
+  const nodeLookup: NodeLookup = new Map();
+  adoptUserNodes(
+    [
+      { ...grandchild, position: { x: 5, y: 5 } },
+      { ...child, position: { x: 10, y: 10 } },
+      { ...parent, position: { x: 100, y: 100 } },
+    ],
+    nodeLookup,
+    new Map()
+  );
+  const getNode = (id: string) => nodeLookup.get(id)!;
+
+  it('hasMovingAncestor checks all ancestors but not the node itself', () => {
+    expect(hasMovingAncestor(getNode('grandchild'), nodeLookup, (node) => node.id === 'parent')).toBe(true);
+    expect(hasMovingAncestor(getNode('grandchild'), nodeLookup, (node) => node.id === 'grandchild')).toBe(false);
+  });
+
+  it('getPositionAfterMove derives the position from the closest moved ancestor', () => {
+    const moved = (id: string, x: number, y: number) => {
+      const node = getNode(id);
+      return new Map([[id, { ...node, internals: { ...node.internals, positionAbsolute: { x, y } } }]]);
+    };
+
+    expect(getPositionAfterMove(getNode('grandchild'), nodeLookup, moved('parent', 120, 100))).toEqual({
+      x: 135,
+      y: 115,
+    });
+    // a moved node keeps its own position, even if it does not add up with the relative ones (e.g. a clamped parent)
+    expect(getPositionAfterMove(getNode('child'), nodeLookup, moved('child', 50, 50))).toEqual({ x: 50, y: 50 });
   });
 });

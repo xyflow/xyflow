@@ -6,7 +6,8 @@
     isInputDOMNode,
     nodeHasDimensions,
     Position,
-    getNodesInside
+    getNodesInside,
+    getPositionAfterMove
   } from '@xyflow/system';
 
   import drag from '#lib/actions/drag/index.js';
@@ -191,10 +192,14 @@
     ) {
       // prevent default scrolling behavior on arrow key press when node is moved
       event.preventDefault();
-      store.moveSelectedNodes(arrowKeyDiffs[event.key], event.shiftKey ? 4 : 1);
+      const movedNodes = store.moveSelectedNodes(arrowKeyDiffs[event.key], event.shiftKey ? 4 : 1);
       // announce the position after the move, including snapping and extent clamping
-      const positionAbsolute =
-        store.nodeLookup.get(id)?.internals.positionAbsolute ?? node.internals.positionAbsolute;
+      const positionAbsolute = getPositionAfterMove(
+        node,
+        store.nodeLookup,
+        movedNodes,
+        store.nodeOrigin
+      );
       store.ariaLiveMessage = ariaLabelConfig['node.a11yDescription.ariaLiveMessage']({
         direction: event.key.replace('Arrow', '').toLowerCase(),
         x: ~~positionAbsolute.x,
