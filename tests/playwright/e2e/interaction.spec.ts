@@ -116,3 +116,41 @@ for (const { example, enabled } of [
     });
   });
 }
+
+test.describe('Selection box started on a node', () => {
+  const getSelectedNodes = (page: Page) =>
+    page.locator(`${NODE}.selected`).evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-id')));
+
+  for (const releasedFirst of ['mouse', 'selection key']) {
+    test(`keeps the selection when the ${releasedFirst} is released first`, async ({ page }) => {
+      await page.goto('/tests/generic/pane/interaction');
+      await expect(page.locator(NODE).first()).toBeVisible();
+
+      const start = await getCenter(page.locator(`${NODE}[data-id="a"]`));
+      const emptySpot = await getEmptySpot(page);
+
+      await page.keyboard.down('Shift');
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(emptySpot.x, emptySpot.y, { steps: 10 });
+
+      await expect(page.locator(`${NODE}[data-id="b"]`)).toHaveClass(/selected/);
+      const selectedNodes = await getSelectedNodes(page);
+
+      if (releasedFirst === 'mouse') {
+        await page.mouse.up();
+        await page.keyboard.up('Shift');
+      } else {
+        await page.keyboard.up('Shift');
+        await page.mouse.up();
+      }
+
+      // releasing the mouse dispatches a click on node a
+      await expectToStay(() => getSelectedNodes(page), selectedNodes);
+
+      // only that click is prevented, the next one unselects the nodes
+      await page.mouse.click(emptySpot.x, emptySpot.y);
+      await expect.poll(() => getSelectedNodes(page)).toEqual([]);
+    });
+  }
+});
