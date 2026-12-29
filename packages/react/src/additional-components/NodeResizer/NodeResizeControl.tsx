@@ -71,13 +71,14 @@ function ResizeControl({
         getStoreItems: () => {
           const { nodeLookup } = nodesStore.getState();
           const { transform } = viewportStore.getState();
-          const { snapGrid, snapToGrid, nodeOrigin, domNode } = optionsStore.getState();
+          const { snapGrid, snapToGrid, nodeOrigin, nodeExtent, domNode } = optionsStore.getState();
           return {
             nodeLookup,
             transform,
             snapGrid,
             snapToGrid,
             nodeOrigin,
+            nodeExtent,
             paneDomNode: domNode,
           };
         },

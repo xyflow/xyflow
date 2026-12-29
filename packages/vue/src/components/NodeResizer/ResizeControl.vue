@@ -25,7 +25,8 @@ const { emits: triggerEmits, viewport } = useVueFlow();
 
 const { nodeLookup, parentLookup } = useVueFlowStore();
 
-const { transform, nodeOrigin, snapGrid, snapToGrid, vueFlowRef, noDragClassName } = storeToRefs(useVueFlowStore());
+const { transform, nodeOrigin, nodeExtent, snapGrid, snapToGrid, vueFlowRef, noDragClassName }
+  = storeToRefs(useVueFlowStore());
 
 const resizeControlRef = shallowRef<HTMLDivElement>();
 
@@ -55,6 +56,7 @@ watchEffect((onCleanup) => {
       snapGrid: snapGrid.value,
       snapToGrid: snapToGrid.value,
       nodeOrigin: nodeOrigin.value,
+      nodeExtent: nodeExtent.value,
       paneDomNode: vueFlowRef.value,
     }),
     onChange: (changes, childChanges) => {
