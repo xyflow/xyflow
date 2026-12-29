@@ -295,12 +295,7 @@ function calculateAppliedPaddings(bounds: Rect, x: number, y: number, zoom: numb
   const right = width - boundRight;
   const bottom = height - boundBottom;
 
-  return {
-    left: Math.floor(left),
-    top: Math.floor(top),
-    right: Math.floor(right),
-    bottom: Math.floor(bottom),
-  };
+  return { left, top, right, bottom };
 }
 
 /**
