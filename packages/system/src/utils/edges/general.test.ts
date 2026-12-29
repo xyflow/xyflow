@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { EdgeBase } from '../../types';
-import { addEdge } from './general';
+import { addEdge, reconnectEdge } from './general';
 
 const edges: EdgeBase[] = [
   { id: 'e1-2', source: '1', target: '2', animated: true },
@@ -28,5 +28,20 @@ describe('addEdge', () => {
 
     expect(addEdge(invalidEdge, edges, { onError })).toBe(edges);
     expect(onError).toHaveBeenCalledWith('006', "Can't create edge. An edge needs a source and a target.");
+  });
+});
+
+describe('reconnectEdge', () => {
+  it('omits null sourceHandle and targetHandle like addEdge', () => {
+    const oldEdge = edges[0];
+    const result = reconnectEdge(
+      oldEdge,
+      { source: '1', target: '4', sourceHandle: null, targetHandle: null },
+      edges
+    );
+    const updated = result.find((e) => e.target === '4');
+    expect(updated).toBeDefined();
+    expect('sourceHandle' in updated!).toBe(false);
+    expect('targetHandle' in updated!).toBe(false);
   });
 });

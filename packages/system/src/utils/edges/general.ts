@@ -249,5 +249,13 @@ export const reconnectEdge = <EdgeType extends EdgeBase>(
     targetHandle: newConnection.targetHandle,
   } as EdgeType;
 
+  if (edge.sourceHandle === null) {
+    delete edge.sourceHandle;
+  }
+
+  if (edge.targetHandle === null) {
+    delete edge.targetHandle;
+  }
+
   return edges.filter((e) => e.id !== oldEdgeId).concat(edge);
 };
