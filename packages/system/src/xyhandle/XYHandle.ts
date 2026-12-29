@@ -322,8 +322,6 @@ function isValidHandle<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       targetHandle: isTarget ? fromHandleId : handleId,
     };
 
-    result.connection = connection;
-
     const isConnectable = connectable && connectableEnd;
     // in strict mode we don't allow target to target or source to source connections
     const isValid =
@@ -334,7 +332,16 @@ function isValidHandle<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 
     result.isValid = isValid && isValidConnection(connection);
 
-    result.toHandle = getHandle(handleNodeId, handleType, handleId, nodeLookup, connectionMode, true);
+    /*
+     * A handle that cannot be a connection end must not show up as the
+     * connection target either. Otherwise connection state consumers, for
+     * example floating connection lines, treat it as the target handle
+     * even though the connection itself is invalid.
+     */
+    if (isConnectable) {
+      result.connection = connection;
+      result.toHandle = getHandle(handleNodeId, handleType, handleId, nodeLookup, connectionMode, true);
+    }
   }
 
   return result;
