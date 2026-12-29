@@ -518,7 +518,8 @@ export function getInitialStore<NodeType extends Node = Node, EdgeType extends E
           height: this.height,
           panZoom: this.panZoom,
           minZoom: this.minZoom,
-          maxZoom: this.maxZoom
+          maxZoom: this.maxZoom,
+          translateExtent: this.translateExtent
         },
         this.fitViewOptions
       );

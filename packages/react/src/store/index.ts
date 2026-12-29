@@ -75,7 +75,7 @@ const createStore = (options: Parameters<typeof getInitialState>[0]) => {
 
     async function resolveFitView() {
       const { nodeLookup } = nodesStore.getState();
-      const { panZoom, fitViewOptions, fitViewResolver, minZoom, maxZoom } = get();
+      const { panZoom, fitViewOptions, fitViewResolver, minZoom, maxZoom, translateExtent } = get();
       const { width, height } = viewportStore.getState();
 
       if (!panZoom) {
@@ -92,6 +92,7 @@ const createStore = (options: Parameters<typeof getInitialState>[0]) => {
           panZoom,
           minZoom,
           maxZoom,
+          translateExtent,
         },
         fitViewOptions
       );

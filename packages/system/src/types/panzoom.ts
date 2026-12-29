@@ -54,7 +54,8 @@ export type PanZoomInstance = {
   setViewportConstrained: (
     viewport: Viewport,
     extent: CoordinateExtent,
-    translateExtent: CoordinateExtent
+    translateExtent: CoordinateExtent,
+    options?: PanZoomTransformOptions
   ) => Promise<ZoomTransform | undefined>;
   setScaleExtent: (scaleExtent: [number, number]) => void;
   setTranslateExtent: (translateExtent: CoordinateExtent) => void;

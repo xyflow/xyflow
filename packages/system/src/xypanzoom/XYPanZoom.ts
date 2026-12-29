@@ -257,16 +257,16 @@ export function XYPanZoom({
   async function setViewportConstrained(
     viewport: Viewport,
     extent: CoordinateExtent,
-    translateExtent: CoordinateExtent
+    translateExtent: CoordinateExtent,
+    options?: PanZoomTransformOptions
   ): Promise<ZoomTransform | undefined> {
     const nextTransform = viewportToTransform(viewport);
     const contrainedTransform = d3ZoomInstance?.constrain()(nextTransform, extent, translateExtent);
 
-    if (contrainedTransform) {
-      await setTransform(contrainedTransform);
-    }
+    const ended = contrainedTransform && (await setTransform(contrainedTransform, options));
 
-    return contrainedTransform;
+    // an interrupted transition did not reach the transform
+    return ended ? contrainedTransform : undefined;
   }
 
   async function setViewport(viewport: Viewport, options?: PanZoomTransformOptions) {

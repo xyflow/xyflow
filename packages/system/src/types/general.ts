@@ -4,7 +4,7 @@ import type { ZoomBehavior } from 'd3-zoom';
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- this is needed for the Selection type to include the transition function :/
 import type { Transition } from 'd3-transition';
 
-import type { XYPosition, Rect, Position } from './utils';
+import type { XYPosition, Rect, Position, CoordinateExtent } from './utils';
 import type { InternalNodeBase, NodeBase, NodeDragItem } from './nodes';
 import type { HandleBounds, HandleType } from './handles';
 import { type PanZoomInstance } from './panzoom';
@@ -157,6 +157,7 @@ export type FitViewParamsBase<NodeType extends NodeBase> = {
   panZoom: PanZoomInstance;
   minZoom: number;
   maxZoom: number;
+  translateExtent?: CoordinateExtent;
 };
 
 export type PaddingUnit = 'px' | '%';

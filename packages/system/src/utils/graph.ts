@@ -388,7 +388,7 @@ export async function fitViewport<
   Params extends FitViewParamsBase<NodeBase>,
   Options extends FitViewOptionsBase<NodeBase>,
 >(
-  { nodes, width, height, panZoom, minZoom, maxZoom }: Params,
+  { nodes, width, height, panZoom, minZoom, maxZoom, translateExtent }: Params,
   options?: Omit<Options, 'nodes' | 'includeHiddenNodes'>
 ): Promise<boolean> {
   if (nodes.size === 0) {
@@ -412,11 +412,27 @@ export async function fitViewport<
     options?.padding ?? defaultFitViewPadding
   );
 
-  return panZoom.setViewport(viewport, {
+  const transformOptions = {
     duration: options?.duration,
     ease: options?.ease,
     interpolate: options?.interpolate,
-  });
+  };
+
+  if (!translateExtent) {
+    return panZoom.setViewport(viewport, transformOptions);
+  }
+
+  const nextViewport = await panZoom.setViewportConstrained(
+    viewport,
+    [
+      [0, 0],
+      [width, height],
+    ],
+    translateExtent,
+    transformOptions
+  );
+
+  return !!nextViewport;
 }
 
 /**

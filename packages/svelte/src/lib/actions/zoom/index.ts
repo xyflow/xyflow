@@ -81,6 +81,7 @@ export default function zoom(domNode: Element, params: ZoomParams) {
 
   return {
     update(params: ZoomParams) {
+      panZoomInstance.setTranslateExtent(params.translateExtent);
       panZoomInstance.update(params);
     },
     destroy() {
