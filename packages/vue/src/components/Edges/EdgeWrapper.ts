@@ -229,7 +229,7 @@ const EdgeWrapper = defineComponent({
 
       return h(
         'svg',
-        { style: { zIndex: zIndex.value } },
+        { style: { zIndex: zIndex.value }, role: 'presentation' },
         h(
           'g',
           {

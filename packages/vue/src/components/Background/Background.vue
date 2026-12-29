@@ -61,6 +61,7 @@ export default {
       '--xy-background-pattern-color-props': color,
     }"
     class="vue-flow__background vue-flow__container"
+    aria-hidden="true"
   >
     <slot :id="patternId" name="pattern-container">
       <pattern

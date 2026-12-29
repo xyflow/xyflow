@@ -39,3 +39,14 @@ test.describe('Background with a negative offset', () => {
     await expect(pattern).toHaveAttribute('patternTransform', 'translate(15,15)');
   });
 });
+
+test.describe('Background accessibility', () => {
+  test('decorative background svg is hidden from assistive technology', async ({ page }) => {
+    await page.goto('/tests/generic/background/general');
+    const background = page.locator(`.${FRAMEWORK}-flow__background`);
+
+    await expect(background).toBeAttached();
+    await expect(background).toHaveAttribute('aria-hidden', 'true');
+    expect(await background.ariaSnapshot()).toBe('');
+  });
+});

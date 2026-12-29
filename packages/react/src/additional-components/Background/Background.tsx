@@ -62,6 +62,7 @@ function BackgroundComponent({
       }
       ref={ref}
       data-testid="rf__background"
+      aria-hidden="true"
     >
       <pattern
         id={_patternId}
