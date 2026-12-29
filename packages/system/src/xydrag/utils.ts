@@ -137,6 +137,14 @@ export function getEventHandlerParams<NodeType extends NodeBase>({
 }
 
 /**
+ * Adding up pointer distances and snap offsets leaves floating point noise, e.g. 299.99999999999994 instead of 300.
+ * We can't round to integers, because the positions of the nodes and the snapGrid can be fractional.
+ */
+export function removeFloatNoise(value: number): number {
+  return Math.round(value * 1e6) / 1e6;
+}
+
+/**
  * If a selection is being dragged we want to apply the same snap offset to all nodes in the selection.
  * This function calculates the snap offset based on the first node in the selection.
  */

@@ -12,7 +12,14 @@ import {
   rectToBox,
   getNodeExtent,
 } from '../utils';
-import { calculateSnapOffset, getDragItems, getEventHandlerParams, hasSelector, getDragItemExtent } from './utils';
+import {
+  calculateSnapOffset,
+  getDragItems,
+  getEventHandlerParams,
+  hasSelector,
+  getDragItemExtent,
+  removeFloatNoise,
+} from './utils';
 import type {
   NodeBase,
   NodeDragItem,
@@ -209,8 +216,8 @@ export function XYDrag<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
       if (snapToGrid) {
         nextPosition = multiDragSnapOffset
           ? {
-              x: Math.round(nextPosition.x + multiDragSnapOffset.x),
-              y: Math.round(nextPosition.y + multiDragSnapOffset.y),
+              x: removeFloatNoise(nextPosition.x + multiDragSnapOffset.x),
+              y: removeFloatNoise(nextPosition.y + multiDragSnapOffset.y),
             }
           : snapPosition(nextPosition, snapGrid);
       }
