@@ -110,6 +110,20 @@ export type GetEdgeId = (params: Connection | EdgeBase) => string;
 export const getEdgeId = ({ source, sourceHandle, target, targetHandle }: Connection | EdgeBase): string =>
   `xy-edge__${source}${sourceHandle || ''}-${target}${targetHandle || ''}`;
 
+/**
+ * Different connections can lead to the same default id, for example node "1" with handle "0" and node "10".
+ */
+const getUniqueEdgeId = (id: string, edges: EdgeBase[]): string => {
+  const ids = new Set(edges.map((edge) => edge.id));
+  let uniqueId = id;
+
+  for (let i = 2; ids.has(uniqueId); i++) {
+    uniqueId = `${id}-${i}`;
+  }
+
+  return uniqueId;
+};
+
 const connectionExists = (edge: EdgeBase, edges: EdgeBase[]) => {
   return edges.some(
     (el) =>
@@ -155,15 +169,13 @@ export const addEdge = <EdgeType extends EdgeBase>(
     return edges;
   }
 
-  const edgeIdGenerator = options.getEdgeId || getEdgeId;
-
   let edge: EdgeType;
   if (isEdgeBase(edgeParams)) {
     edge = { ...edgeParams };
   } else {
     edge = {
       ...edgeParams,
-      id: edgeIdGenerator(edgeParams),
+      id: options.getEdgeId ? options.getEdgeId(edgeParams) : getUniqueEdgeId(getEdgeId(edgeParams), edges),
     } as EdgeType;
   }
 

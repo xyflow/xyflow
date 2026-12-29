@@ -22,6 +22,24 @@ describe('addEdge', () => {
     expect(addEdge(newEdge, edges)).toBe(edges);
   });
 
+  it('creates different ids for connections whose node and handle ids join to the same text', () => {
+    const connections = [
+      { source: '1', sourceHandle: '0', target: '2', targetHandle: null },
+      { source: '10', sourceHandle: null, target: '2', targetHandle: null },
+      { source: '10', sourceHandle: null, target: '2', targetHandle: null },
+    ];
+    const result = connections.reduce<EdgeBase[]>((acc, connection) => addEdge(connection, acc), []);
+
+    expect(result.map((edge) => edge.id)).toEqual(['xy-edge__10-2', 'xy-edge__10-2-2']);
+    expect(result.map((edge) => edge.source)).toEqual(['1', '10']);
+  });
+
+  it('uses the id of a custom getEdgeId unchanged', () => {
+    const connection = { source: '1', sourceHandle: null, target: '4', targetHandle: null };
+
+    expect(addEdge(connection, edges, { getEdgeId: () => 'e1-2' }).at(-1)?.id).toBe('e1-2');
+  });
+
   it('reports an error and returns the edges unchanged when source or target is missing', () => {
     const onError = vi.fn();
     const invalidEdge = { id: 'invalid', source: '', target: '3' };
