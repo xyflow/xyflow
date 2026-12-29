@@ -208,6 +208,8 @@ export type ReconnectEdgeOptions = {
  * @param edges - The array of all current edges.
  * @returns The updated edges array.
  *
+ * @remarks If another edge already has the new id, the edges are returned unchanged.
+ *
  * @example
  * ```js
  *const onReconnect = useCallback(
@@ -248,6 +250,11 @@ export const reconnectEdge = <EdgeType extends EdgeBase>(
     sourceHandle: newConnection.sourceHandle,
     targetHandle: newConnection.targetHandle,
   } as EdgeType;
+
+  // Two edges must not share an id.
+  if (edges.some((e) => e.id !== oldEdgeId && e.id === edge.id)) {
+    return edges;
+  }
 
   return edges.filter((e) => e.id !== oldEdgeId).concat(edge);
 };
