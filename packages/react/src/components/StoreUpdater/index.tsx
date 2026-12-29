@@ -7,6 +7,8 @@ import { useEffect, useRef } from 'react';
 import { infiniteExtent, type CoordinateExtent, mergeAriaLabelConfig, AriaLabelConfig } from '@xyflow/system';
 
 import { useReactFlowStoreApi } from '../../hooks/useReactFlowStore';
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
+import { useBatchContext } from '../BatchProvider';
 import type { Node, Edge, ReactFlowProps, FitViewOptions } from '../../types';
 import { defaultNodeOrigin } from '../../container/ReactFlow/init-values';
 
@@ -103,6 +105,16 @@ export function StoreUpdater<NodeType extends Node = Node, EdgeType extends Edge
 ) {
   const { optionsStore } = useReactFlowStoreApi<NodeType, EdgeType>();
   const previousFields = useRef<Partial<StoreUpdaterProps<NodeType, EdgeType>>>(initPrevValues);
+  const { committedElementsRef } = useBatchContext();
+
+  // Queued updates run before the effects below, so they need to know about new nodes and edges
+  useIsomorphicLayoutEffect(() => {
+    committedElementsRef.current = { nodes: props.nodes, edges: props.edges };
+
+    return () => {
+      committedElementsRef.current = {};
+    };
+  }, [props.nodes, props.edges]);
 
   useEffect(() => {
     const { setDefaultNodesAndEdges, reset } = optionsStore.getState();

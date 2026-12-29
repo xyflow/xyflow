@@ -170,3 +170,41 @@ test.describe('Controlled nodes without a change handler', () => {
     await expect(page.locator('.react-flow__node-unknown, .react-flow__edge-unknown')).toHaveCount(0);
   });
 });
+
+test.describe('useReactFlow updates in the same event as a change', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/tests/react/queued-updates');
+  });
+
+  test('setNodes in onNodeDrag keeps the dragged position', async ({ page }) => {
+    const node = page.locator('.react-flow__node[data-id="1"]');
+    const before = (await node.boundingBox())!;
+    const start = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 100, start.y + 50, { steps: 5 });
+
+    // the mouse button is still down
+    await expect(page.locator('.react-flow__node[data-id="2"]')).toHaveClass(/highlight/);
+    await expect.poll(async () => Math.abs((await node.boundingBox())!.x - before.x - 100)).toBeLessThan(5);
+    await expect.poll(async () => Math.abs((await node.boundingBox())!.y - before.y - 50)).toBeLessThan(5);
+
+    await page.mouse.up();
+  });
+
+  test('updateEdge in onEdgeClick keeps the selection', async ({ page }) => {
+    const edge = page.locator('.react-flow__edge[data-id="1-2"]');
+    await edge.click();
+
+    await expect(edge).toHaveClass(/animated/);
+    await expect(edge).toHaveClass(/selected/);
+  });
+
+  test('setNodes with an array keeps a node that was just added', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add node', exact: true }).click();
+
+    await expect(page.locator('.react-flow__node.highlight')).toHaveCount(2);
+    await expect(page.locator('.react-flow__node')).toHaveCount(3);
+  });
+});
