@@ -43,4 +43,17 @@ test.describe('reconnectEdge', () => {
 
     expect(edges.map((edge) => edge.id)).toEqual(['xy-edge__a-c']);
   });
+
+  test('returns the edges unchanged when another edge already has the new id', () => {
+    const edges = [oldEdge, { id: 'xy-edge__a-c', source: 'a', target: 'c' }];
+
+    expect(reconnectEdge(oldEdge, nextConnection, edges)).toBe(edges);
+  });
+
+  test('keeps a single edge when an edge is reconnected to its own connection', () => {
+    const edge = { id: 'xy-edge__a-c', source: 'a', target: 'c' };
+    const edges = reconnectEdge(edge, nextConnection, [edge]);
+
+    expect(edges.map((e) => e.id)).toEqual(['xy-edge__a-c']);
+  });
 });
