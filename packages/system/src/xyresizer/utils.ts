@@ -1,5 +1,5 @@
 import { type CoordinateExtent, type NodeOrigin } from '../types';
-import { type getPointerPosition } from '../utils';
+import { clamp, type getPointerPosition } from '../utils';
 import { type ControlPosition } from './types';
 
 type GetResizeDirectionParams = {
@@ -84,10 +84,6 @@ function getUpperExtentClamp(upperExtent: number, upperBound: number) {
   return Math.max(0, upperExtent - upperBound);
 }
 
-function getSizeClamp(size: number, minSize: number, maxSize: number) {
-  return Math.max(0, minSize - size, size - maxSize);
-}
-
 function xor(a: boolean, b: boolean) {
   return a ? !b : b;
 }
@@ -126,21 +122,36 @@ export function getDimensionsAfterResize(
   const isDiagonal = isHorizontal && isVertical;
 
   const { xSnapped, ySnapped } = pointerPosition;
-  const { minWidth, maxWidth, minHeight, maxHeight } = boundaries;
 
   const { x: startX, y: startY, width: startWidth, height: startHeight, aspectRatio } = startValues;
+  let { minWidth, maxWidth, minHeight, maxHeight } = boundaries;
+
+  // With a fixed aspect ratio, the limits of one side restrict the other side as well
+  if (keepAspectRatio) {
+    minWidth = Math.max(minWidth, minHeight * aspectRatio);
+    maxWidth = Math.min(maxWidth, maxHeight * aspectRatio);
+    minHeight = minWidth / aspectRatio;
+    maxHeight = maxWidth / aspectRatio;
+  }
+
   let distX = Math.floor(isHorizontal ? xSnapped - startValues.pointerX : 0);
   let distY = Math.floor(isVertical ? ySnapped - startValues.pointerY : 0);
 
-  const newWidth = startWidth + (affectsX ? -distX : distX);
-  const newHeight = startHeight + (affectsY ? -distY : distY);
+  /*
+   * The node can be smaller or larger than its limits when the resize starts, so we clamp the new size instead of
+   * reducing the distance. A side that is not being resized keeps its size.
+   */
+  const newWidth = isHorizontal ? clamp(startWidth + (affectsX ? -distX : distX), minWidth, maxWidth) : startWidth;
+  const newHeight = isVertical ? clamp(startHeight + (affectsY ? -distY : distY), minHeight, maxHeight) : startHeight;
+
+  distX = affectsX ? startWidth - newWidth : newWidth - startWidth;
+  distY = affectsY ? startHeight - newHeight : newHeight - startHeight;
 
   const originOffsetX = -nodeOrigin[0] * startWidth;
   const originOffsetY = -nodeOrigin[1] * startHeight;
 
-  // Check if maxWidth, minWWidth, maxHeight, minHeight are restricting the resize
-  let clampX = getSizeClamp(newWidth, minWidth, maxWidth);
-  let clampY = getSizeClamp(newHeight, minHeight, maxHeight);
+  let clampX = 0;
+  let clampY = 0;
 
   // Check if extent is restricting the resize
   if (extent) {
@@ -185,10 +196,6 @@ export function getDimensionsAfterResize(
   // Check if the aspect ratio resizing of the other side is restricting the resize
   if (keepAspectRatio) {
     if (isHorizontal) {
-      // Check if the max dimensions might be restricting the resize
-      const aspectHeightClamp = getSizeClamp(newWidth / aspectRatio, minHeight, maxHeight) * aspectRatio;
-      clampX = Math.max(clampX, aspectHeightClamp);
-
       // Check if the extent is restricting the resize
       if (extent) {
         const aspectExtentClamp =
@@ -211,9 +218,6 @@ export function getDimensionsAfterResize(
 
     // Do the same thing for vertical resizing
     if (isVertical) {
-      const aspectWidthClamp = getSizeClamp(newHeight * aspectRatio, minWidth, maxWidth) / aspectRatio;
-      clampY = Math.max(clampY, aspectWidthClamp);
-
       if (extent) {
         const aspectExtentClamp =
           (!affectsX && !affectsY) || (affectsY && !affectsX && isDiagonal)
