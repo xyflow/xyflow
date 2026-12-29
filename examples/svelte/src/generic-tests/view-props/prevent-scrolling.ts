@@ -1,6 +1,7 @@
 export default {
 	flowProps: {
 		preventScrolling: false,
+		zoomActivationKey: 'z',
 		initialViewport: { x: 0, y: 0, zoom: 1 },
 		nodes: [{ id: '1', data: { label: '1' }, position: { x: 100, y: 100 } }],
 		edges: []
