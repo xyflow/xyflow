@@ -240,3 +240,13 @@ export const getHandleBounds = (
     };
   });
 };
+
+/**
+ * Escapes a value, so that it can be used inside of a quoted attribute selector, e.g. `[data-id="${value}"]`.
+ * Ids are defined by the user and can contain any character. We don't use `CSS.escape`, because it's not available in jsdom.
+ *
+ * @internal
+ */
+export function escapeAttributeValue(value: string): string {
+  return String(value).replace(/["\\]/g, '\\$&').replace(/\n/g, '\\a ');
+}

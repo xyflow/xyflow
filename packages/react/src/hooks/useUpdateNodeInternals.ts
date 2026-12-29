@@ -1,4 +1,4 @@
-import type { UpdateNodeInternals, InternalNodeUpdate } from '@xyflow/system';
+import { escapeAttributeValue, type UpdateNodeInternals, type InternalNodeUpdate } from '@xyflow/system';
 
 import { useReactFlowStoreApi } from './useReactFlowStore';
 
@@ -56,7 +56,9 @@ export function useUpdateNodeInternals(): UpdateNodeInternals {
     const updates = new Map<string, InternalNodeUpdate>();
 
     updateIds.forEach((updateId) => {
-      const nodeElement = domNode?.querySelector(`.react-flow__node[data-id="${updateId}"]`) as HTMLDivElement;
+      const nodeElement = domNode?.querySelector(
+        `.react-flow__node[data-id="${escapeAttributeValue(updateId)}"]`
+      ) as HTMLDivElement;
 
       if (nodeElement) {
         updates.set(updateId, { id: updateId, nodeElement, force: true });

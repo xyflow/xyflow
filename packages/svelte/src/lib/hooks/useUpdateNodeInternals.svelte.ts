@@ -1,4 +1,5 @@
 /* eslint-disable svelte/prefer-svelte-reactivity */
+import { escapeAttributeValue } from '@xyflow/system';
 import { useSvelteFlowStore } from '#lib/store/index.js';
 import { getNodeIdContext } from '#lib/store/context.js';
 
@@ -26,7 +27,7 @@ export function useUpdateNodeInternals(): (nodeId?: string | string[]) => void {
 
     updateIds.forEach((updateId) => {
       const nodeElement = domNode?.querySelector(
-        `.svelte-flow__node[data-id="${updateId}"]`
+        `.svelte-flow__node[data-id="${escapeAttributeValue(`${updateId}`)}"]`
       ) as HTMLDivElement;
 
       if (nodeElement) {
