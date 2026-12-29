@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { DimensionChange, PositionChange } from '@xyflow/system';
+import type { DimensionChange, PositionChange, XYResizerInstance } from '@xyflow/system';
 import type { NodeChange } from '../../types';
 import type { NodeResizerEmits, ResizeControlProps } from './types';
 import { evaluateAbsolutePosition, handleExpandParent, NodeChangeset, XYResizer } from '@xyflow/system';
@@ -29,6 +29,8 @@ const { transform, nodeOrigin, snapGrid, snapToGrid, vueFlowRef, noDragClassName
 
 const resizeControlRef = shallowRef<HTMLDivElement>();
 
+const resizer = shallowRef<XYResizerInstance>();
+
 // fall back to the node context id so a bare `<NodeResizeControl>` inside a custom node resolves its node
 // without an explicit `node-id` prop
 const contextNodeId = useNodeId();
@@ -46,7 +48,7 @@ watchEffect((onCleanup) => {
     return;
   }
 
-  const resizerInstance = XYResizer({
+  const instance = XYResizer({
     domNode: resizeControlRef.value,
     nodeId: nodeId.value,
     getStoreItems: () => ({
@@ -151,7 +153,17 @@ watchEffect((onCleanup) => {
     },
   });
 
-  resizerInstance.update({
+  resizer.value = instance;
+
+  onCleanup(() => {
+    instance.destroy();
+    resizer.value = undefined;
+  });
+});
+
+// a separate effect, so a changed prop updates the resizer instead of replacing it during a touch gesture
+watchEffect(() => {
+  resizer.value?.update({
     controlPosition: controlPosition.value,
     boundaries: {
       minWidth: props.minWidth,
@@ -165,10 +177,6 @@ watchEffect((onCleanup) => {
     onResize: (event, params) => emits('resize', { event, params }),
     onResizeEnd: (event, params) => emits('resizeEnd', { event, params }),
     shouldResize: props.shouldResize,
-  });
-
-  onCleanup(() => {
-    resizerInstance.destroy();
   });
 });
 </script>
