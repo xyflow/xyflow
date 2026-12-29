@@ -674,7 +674,6 @@ export async function panBy({
  * at the following keys: nodeId-type-handleId, nodeId-type and nodeId
  * @param type type of the connection
  * @param connection connection that should be added to the lookup
- * @param connectionKey at which key the connection should be added
  * @param connectionLookup reference to the connection lookup
  * @param nodeId nodeId of the connection
  * @param handleId handleId of the connection
@@ -682,7 +681,6 @@ export async function panBy({
 function addConnectionToLookup(
   type: 'source' | 'target',
   connection: NodeConnection,
-  connectionKey: string,
   connectionLookup: ConnectionLookup,
   nodeId: string,
   handleId: string | null,
@@ -700,7 +698,7 @@ function addConnectionToLookup(
     updatedConnectionKeys.add(key);
     connectionLookup.set(key, nodeMap);
   }
-  nodeMap.set(connectionKey, connection);
+  nodeMap.set(connection.edgeId, connection);
 
   key = `${nodeId}-${type}`;
   let typeMap = connectionLookup.get(key);
@@ -709,7 +707,7 @@ function addConnectionToLookup(
     updatedConnectionKeys.add(key);
     connectionLookup.set(key, typeMap);
   }
-  typeMap.set(connectionKey, connection);
+  typeMap.set(connection.edgeId, connection);
 
   if (handleId) {
     key = `${nodeId}-${type}-${handleId}`;
@@ -719,13 +717,13 @@ function addConnectionToLookup(
       updatedConnectionKeys.add(key);
       connectionLookup.set(key, handleMap);
     }
-    handleMap.set(connectionKey, connection);
+    handleMap.set(connection.edgeId, connection);
   }
 }
 
 function removeConnectionFromLookup(
   type: 'source' | 'target',
-  connectionKey: string,
+  edgeId: string,
   connectionLookup: ConnectionLookup,
   nodeId: string,
   handleId: string | null,
@@ -750,7 +748,7 @@ function removeConnectionFromLookup(
       updatedConnectionKeys.add(key);
     }
 
-    map.delete(connectionKey);
+    map.delete(edgeId);
 
     if (map.size === 0) {
       connectionLookup.delete(key);
@@ -765,32 +763,14 @@ function syncEdgeConnections(
   updatedConnectionKeys: Set<string>
 ) {
   const { source: sourceNode, target: targetNode, sourceHandle = null, targetHandle = null } = edge;
-  const connection = { edgeId: edge.id, source: sourceNode, target: targetNode, sourceHandle, targetHandle };
-  const sourceKey = `${sourceNode}-${sourceHandle}--${targetNode}-${targetHandle}`;
-  const targetKey = `${targetNode}-${targetHandle}--${sourceNode}-${sourceHandle}`;
 
   if (action === 'add') {
-    addConnectionToLookup(
-      'source',
-      connection,
-      targetKey,
-      connectionLookup,
-      sourceNode,
-      sourceHandle,
-      updatedConnectionKeys
-    );
-    addConnectionToLookup(
-      'target',
-      connection,
-      sourceKey,
-      connectionLookup,
-      targetNode,
-      targetHandle,
-      updatedConnectionKeys
-    );
+    const connection = { edgeId: edge.id, source: sourceNode, target: targetNode, sourceHandle, targetHandle };
+    addConnectionToLookup('source', connection, connectionLookup, sourceNode, sourceHandle, updatedConnectionKeys);
+    addConnectionToLookup('target', connection, connectionLookup, targetNode, targetHandle, updatedConnectionKeys);
   } else {
-    removeConnectionFromLookup('source', targetKey, connectionLookup, sourceNode, sourceHandle, updatedConnectionKeys);
-    removeConnectionFromLookup('target', sourceKey, connectionLookup, targetNode, targetHandle, updatedConnectionKeys);
+    removeConnectionFromLookup('source', edge.id, connectionLookup, sourceNode, sourceHandle, updatedConnectionKeys);
+    removeConnectionFromLookup('target', edge.id, connectionLookup, targetNode, targetHandle, updatedConnectionKeys);
   }
 }
 
@@ -841,7 +821,7 @@ export function updateConnectionLookup(
     }
   }
 
-  // Remove old connections before adding new ones that may use the same connection key.
+  // Remove old connections before adding the updated edges.
   for (const edge of connectionsToAdd) {
     syncEdgeConnections(connectionLookup, edge, 'add', updatedConnectionKeys);
   }

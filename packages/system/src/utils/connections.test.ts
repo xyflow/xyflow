@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ConnectionLookup, EdgeBase, EdgeLookup } from '../types';
-import { areConnectionMapsEqual, handleConnectionChange } from './connections';
+import { areConnectionMapsEqual, getConnectionsFromLookup, handleConnectionChange } from './connections';
 import { updateConnectionLookup } from './store';
 
 const edge = (id: string, target: string): EdgeBase => ({
@@ -20,6 +20,41 @@ function createLookup(edges: EdgeBase[]) {
 }
 
 describe('connection lookup snapshots', () => {
+  it('keeps both directions between two nodes when the handles have no ids', () => {
+    const forward = { id: 'ab', source: 'a', target: 'b' };
+    const reverse = { id: 'ba', source: 'b', target: 'a' };
+    const { connections, edgesById } = createLookup([forward, reverse]);
+    const ids = (nodeId: string) => getConnectionsFromLookup(connections, { nodeId }).map((c) => c.edgeId);
+
+    expect(ids('a')).toEqual(['ab', 'ba']);
+    expect(ids('b')).toEqual(['ab', 'ba']);
+
+    const previous = connections.get('a')!;
+    updateConnectionLookup(connections, edgesById, [forward]);
+    expect(ids('a')).toEqual(['ab']);
+    expect(ids('b')).toEqual(['ab']);
+
+    const disconnected = vi.fn();
+    handleConnectionChange(previous, connections.get('a')!, disconnected);
+    expect(disconnected).toHaveBeenCalledWith([expect.objectContaining({ edgeId: 'ba' })]);
+  });
+
+  it('reports a self-loop once for the node and on both handles', () => {
+    const { connections, edgesById } = createLookup([edge('loop', 'a')]);
+    const previous = connections.get('a')!;
+    const loop = [expect.objectContaining({ edgeId: 'loop' })];
+
+    expect(getConnectionsFromLookup(connections, { nodeId: 'a' })).toEqual(loop);
+    expect(getConnectionsFromLookup(connections, { nodeId: 'a', type: 'source', handleId: 'out' })).toEqual(loop);
+    expect(getConnectionsFromLookup(connections, { nodeId: 'a', type: 'target', handleId: 'in' })).toEqual(loop);
+
+    updateConnectionLookup(connections, edgesById, []);
+    expect(connections.size).toBe(0);
+    const disconnected = vi.fn();
+    handleConnectionChange(previous, new Map(), disconnected);
+    expect(disconnected).toHaveBeenCalledWith(loop);
+  });
+
   it('preserves previous node, type and handle snapshots when adding or removing a connection', () => {
     const first = edge('ab', 'b');
     const second = edge('ac', 'c');
