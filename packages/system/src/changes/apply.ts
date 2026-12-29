@@ -25,8 +25,19 @@ function applyChanges<ElementType extends NodeBase | EdgeBase, ChangeType extend
 
   const addedElements = changes.getNewElements();
   const addedIds = new Set(addedElements.map((element) => element.id));
+  const addedIndexes = new Map(changes.getByType('add').map((change) => [change.id, change.index]));
 
   let isPreviousElement: boolean | undefined;
+
+  const insertElement = (element: ElementType) => {
+    const index = isPreviousElement ? undefined : addedIndexes.get(element.id);
+    if (index === undefined) {
+      newElements.push(element);
+    } else {
+      newElements.splice(index, 0, element);
+    }
+  };
+
   for (const elements of [previousElements, addedElements]) {
     isPreviousElement = !isPreviousElement;
 
@@ -39,7 +50,7 @@ function applyChanges<ElementType extends NodeBase | EdgeBase, ChangeType extend
       const elementChanges = changes.getForElement(element.id);
 
       if (!elementChanges.length) {
-        newElements.push(element);
+        insertElement(element);
         addedIds.delete(element.id);
         continue;
       }
@@ -58,7 +69,7 @@ function applyChanges<ElementType extends NodeBase | EdgeBase, ChangeType extend
             applyChange(updatedElement, change);
         }
       }
-      newElements.push(updatedElement);
+      insertElement(updatedElement);
       addedIds.delete(element.id);
     }
   }

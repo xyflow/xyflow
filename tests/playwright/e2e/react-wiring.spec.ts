@@ -127,6 +127,12 @@ test.describe('onNodesChange', () => {
 
     await expect.poll(async () => (await getNodeChanges(page)).flat()).toContainEqual({ id: '1', type: 'remove' });
   });
+
+  test('keeps the position of nodes inserted with setNodes', async ({ page }) => {
+    await page.getByRole('button', { name: 'Insert nodes', exact: true }).click();
+
+    await expect(page.locator('.react-flow__node')).toHaveText(['Node 3', 'Node 1', 'Node 4', 'Node 2']);
+  });
 });
 
 test.describe('useNodesInitialized', () => {
