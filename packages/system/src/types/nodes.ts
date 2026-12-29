@@ -71,6 +71,11 @@ export type NodeBase<
    * [1, 1] // bottom right
    */
   origin?: NodeOrigin;
+  /**
+   * Handle positions relative to the top-left corner of the node. Together with `width` and `height` this lets edges
+   * render before the node is measured, for server side rendering or with `onlyRenderVisibleElements`.
+   * The values need to match the rendered handles.
+   */
   handles?: NodeHandle[];
   measured?: {
     width?: number;

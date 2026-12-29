@@ -383,6 +383,9 @@ export interface ReactFlowProps<NodeType extends Node = Node, EdgeType extends E
    * You can enable this optimisation to instruct React Flow to only render nodes and edges that would be visible in the viewport.
    *
    * This might improve performance when you have a large number of nodes and edges but also adds an overhead.
+   *
+   * Nodes without known dimensions and handle positions are rendered once regardless of the viewport, so that they
+   * can be measured. To skip this, set `width`, `height` and `handles` on your nodes.
    * @default false
    */
   onlyRenderVisibleElements?: boolean;
