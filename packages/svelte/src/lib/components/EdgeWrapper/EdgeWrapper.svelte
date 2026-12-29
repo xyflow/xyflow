@@ -107,7 +107,7 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 {#if !hidden}
-  <svg style:z-index={zIndex} class="svelte-flow__edge-wrapper">
+  <svg style:z-index={zIndex} class="svelte-flow__edge-wrapper" role="presentation">
     <g
       bind:this={edgeRef}
       class={['svelte-flow__edge', className]}

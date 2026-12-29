@@ -49,6 +49,7 @@
 <svg
   class={['svelte-flow__background', 'svelte-flow__container', className]}
   data-testid="svelte-flow__background"
+  aria-hidden="true"
   style:--xy-background-color-props={bgColor}
   style:--xy-background-pattern-color-props={patternColor}
 >

@@ -131,6 +131,37 @@ test.describe('Edges', () => {
       await expect(edge).toHaveAttribute('aria-label', 'aria-label-test');
     });
 
+    test('edge wrapper svg has presentation role and marker svg is aria-hidden', async ({ page }) => {
+      const edge = page.locator('[data-id="edge-with-class"]');
+      const svg = page.locator('svg', { has: edge });
+      const customLabelEdge = page.locator('[data-id="aria-label"]');
+      const customLabelSvg = page.locator('svg', { has: customLabelEdge });
+      const markerSvg = page.locator(`svg.${FRAMEWORK}-flow__marker`);
+
+      await expect(svg).toHaveAttribute('role', 'presentation');
+      await expect(svg).not.toHaveAttribute('aria-hidden', 'true');
+      await expect(edge).toHaveAttribute('role', 'group');
+      await expect(edge).toHaveAttribute('aria-label', 'Edge from 1 to 2');
+      await expect(edge).toHaveAttribute('aria-roledescription', 'edge');
+      await expect(edge).toHaveAttribute('aria-describedby', new RegExp(`^${FRAMEWORK}-flow__edge-desc-`));
+
+      if (FRAMEWORK !== 'vue') {
+        await expect(edge).toHaveAttribute('tabindex', '0');
+        await edge.focus();
+        await expect(edge).toBeFocused();
+      }
+
+      await expect(customLabelSvg).toHaveAttribute('role', 'presentation');
+      await expect(customLabelEdge).toHaveAttribute('aria-label', 'aria-label-test');
+
+      await expect(markerSvg).toHaveAttribute('aria-hidden', 'true');
+
+      const edgesSnapshot = await page.locator(`.${FRAMEWORK}-flow__edges`).ariaSnapshot();
+      expect(edgesSnapshot).not.toContain('- img');
+      expect(edgesSnapshot).toContain('- group "Edge from 1 to 2"');
+      expect(edgesSnapshot).toContain('- group "aria-label-test"');
+    });
+
     test('interactionWidth is working', async ({ page }) => {
       const edge = page.locator('[data-id="interaction-width"]');
 

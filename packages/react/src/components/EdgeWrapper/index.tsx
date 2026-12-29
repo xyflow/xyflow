@@ -178,7 +178,7 @@ function EdgeWrapper<EdgeType extends Edge = Edge>({
   };
 
   return (
-    <svg style={{ zIndex }}>
+    <svg style={{ zIndex }} role="presentation">
       <g
         className={cc([
           'react-flow__edge',

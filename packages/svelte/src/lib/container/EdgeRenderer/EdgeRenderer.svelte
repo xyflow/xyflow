@@ -14,7 +14,7 @@
 </script>
 
 <div class="svelte-flow__edges">
-  <svg class="svelte-flow__marker">
+  <svg class="svelte-flow__marker" aria-hidden="true">
     <MarkerDefinition />
   </svg>
 
