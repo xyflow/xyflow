@@ -76,7 +76,8 @@ function onPointerDown<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
 
   const { x, y } = getEventPosition(event);
   const handleType = getHandleType(edgeUpdaterType, handleDomNode);
-  const containerBounds = domNode?.getBoundingClientRect();
+  let containerBounds = domNode?.getBoundingClientRect();
+  let lastPointerEvent = event;
   let connectionStarted = false;
 
   if (!containerBounds || !handleType) {
@@ -142,7 +143,20 @@ function onPointerDown<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
     startConnection();
   }
 
+  function onScroll() {
+    const bounds = domNode?.getBoundingClientRect();
+    if (!bounds || (bounds.left === containerBounds?.left && bounds.top === containerBounds.top)) {
+      return;
+    }
+
+    containerBounds = bounds;
+    if (connectionStarted) {
+      onPointerMove(lastPointerEvent);
+    }
+  }
+
   function onPointerMove(event: MouseEvent | TouchEvent) {
+    lastPointerEvent = event;
     if (!connectionStarted) {
       const { x: evtX, y: evtY } = getEventPosition(event);
       const dx = evtX - x;
@@ -254,12 +268,19 @@ function onPointerDown<NodeType extends NodeBase = NodeBase, EdgeType extends Ed
     connection = null;
     resultHandleDomNode = null;
 
+    doc.removeEventListener('scroll', onScroll, true);
+    doc.ownerDocument?.removeEventListener('scroll', onScroll, true);
+
     doc.removeEventListener('mousemove', onPointerMove as EventListener);
     doc.removeEventListener('mouseup', onPointerUp as EventListener);
 
     doc.removeEventListener('touchmove', onPointerMove as EventListener);
     doc.removeEventListener('touchend', onPointerUp as EventListener);
   }
+
+  // Scroll doesn't bubble or cross shadow boundaries. Watch the root and its containing document.
+  doc.addEventListener('scroll', onScroll, true);
+  doc.ownerDocument?.addEventListener('scroll', onScroll, true);
 
   doc.addEventListener('mousemove', onPointerMove as EventListener);
   doc.addEventListener('mouseup', onPointerUp as EventListener);

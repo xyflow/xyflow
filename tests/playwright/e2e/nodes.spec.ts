@@ -343,6 +343,35 @@ test.describe('Nodes', () => {
       await expect(page.locator(`.${FRAMEWORK}-flow__edge`)).toHaveCount(3);
     });
 
+    test('snaps to a handle when a parent scrolls during a connection drag', async ({ page }) => {
+      const flow = page.locator(`.${FRAMEWORK}-flow`);
+      const source = page.locator('[data-nodeid="Node-1"]');
+      const target = page.locator('[data-nodeid="Node-4"]');
+      await expect(target).toBeInViewport();
+
+      await flow.evaluate((element) => {
+        const parent = element.parentElement!;
+        parent.style.height = `${parent.clientHeight}px`;
+        parent.style.overflowY = 'scroll';
+        parent.appendChild(document.createElement('div')).style.height = '100px';
+      });
+
+      await source.hover();
+      await page.mouse.down();
+      const box = (await target.boundingBox())!;
+      // Within the connection radius after scrolling, but outside the handle itself.
+      const x = box.x + box.width / 2 + 12;
+      const y = box.y + box.height / 2 - 80;
+      await page.mouse.move(x, y);
+      await expect(page.locator(`.${FRAMEWORK}-flow__connectionline`)).toBeVisible();
+      await flow.evaluate((element) => element.parentElement!.scrollBy(0, 80));
+      await expect(target).toHaveClass(/connectingto/);
+
+      await page.mouse.move(x + 1, y);
+      await page.mouse.up();
+      await expect(page.locator('[data-id="xy-edge__Node-1-Node-4"]')).toBeAttached();
+    });
+
     test('connecting two output handles does not work', async ({ page }) => {
       let connectionLine = page.locator(`.${FRAMEWORK}-flow__connectionline`);
       const firstOutputHandle = page.locator(`.${FRAMEWORK}-flow__handle`).and(page.locator('[data-nodeid="Node-2"]'));
