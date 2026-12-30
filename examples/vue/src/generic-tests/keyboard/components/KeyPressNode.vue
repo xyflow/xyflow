@@ -15,6 +15,9 @@ const threeKeysPressed = useKeyPress('Control+Shift+Z');
 const shiftOrSpacePressed = useKeyPress(['Shift', 'Space']);
 // the space bar as a key instead of a code
 const spacePressed = useKeyPress(' ');
+// '+' separates the keys of a combination, but it is a key as well
+const plusPressed = useKeyPress('+');
+const plusComboPressed = useKeyPress(['Shift++', '++x']);
 
 watch(comboPressed, (pressed) => {
   if (pressed) {
@@ -31,5 +34,7 @@ watch(comboPressed, (pressed) => {
     <div data-testid="three-keys-pressed">{{ threeKeysPressed }}</div>
     <div data-testid="shift-or-space-pressed">{{ shiftOrSpacePressed }}</div>
     <div data-testid="space-pressed">{{ spacePressed }}</div>
+    <div data-testid="plus-pressed">{{ plusPressed }}</div>
+    <div data-testid="plus-combo-pressed">{{ plusComboPressed }}</div>
   </div>
 </template>

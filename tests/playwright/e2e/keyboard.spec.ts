@@ -226,6 +226,36 @@ test.describe('Keyboard', () => {
       await expect(spacePressed).toHaveText('false');
     });
 
+    test('+ can be passed as a key', async ({ page }) => {
+      const plusPressed = page.getByTestId('plus-pressed');
+
+      await page.keyboard.down('NumpadAdd');
+      await expect(plusPressed).toHaveText('true');
+
+      await page.keyboard.up('NumpadAdd');
+      await expect(plusPressed).toHaveText('false');
+    });
+
+    test('+ can be the last or the first key of a combination', async ({ page }) => {
+      const plusComboPressed = page.getByTestId('plus-combo-pressed');
+
+      await page.keyboard.down('Shift');
+      await page.keyboard.down('+');
+      await expect(plusComboPressed).toHaveText('true');
+
+      await page.keyboard.up('+');
+      await expect(plusComboPressed).toHaveText('false');
+      await page.keyboard.up('Shift');
+
+      await page.keyboard.down('NumpadAdd');
+      await page.keyboard.down('x');
+      await expect(plusComboPressed).toHaveText('true');
+
+      await page.keyboard.up('x');
+      await expect(plusComboPressed).toHaveText('false');
+      await page.keyboard.up('NumpadAdd');
+    });
+
     test('the second combination of a list gets released', async ({ page }) => {
       await page.keyboard.down('Control');
       await page.keyboard.down('z');
