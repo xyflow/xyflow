@@ -12,6 +12,9 @@ export default function KeyPressNode() {
   const shiftOrSpacePressed = useKeyPress(['Shift', 'Space']);
   // the space bar as a key instead of a code
   const spacePressed = useKeyPress(' ');
+  // '+' separates the keys of a combination, but it is a key as well
+  const plusPressed = useKeyPress('+');
+  const plusComboPressed = useKeyPress(['Shift++', '++x']);
 
   useEffect(() => {
     if (comboPressed) {
@@ -27,6 +30,8 @@ export default function KeyPressNode() {
       <div data-testid="three-keys-pressed">{String(threeKeysPressed)}</div>
       <div data-testid="shift-or-space-pressed">{String(shiftOrSpacePressed)}</div>
       <div data-testid="space-pressed">{String(spacePressed)}</div>
+      <div data-testid="plus-pressed">{String(plusPressed)}</div>
+      <div data-testid="plus-combo-pressed">{String(plusComboPressed)}</div>
     </div>
   );
 }

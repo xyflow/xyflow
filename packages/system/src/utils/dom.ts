@@ -71,17 +71,22 @@ function getModifier(key: string): string | undefined {
 
 /**
  * Splits a key combination like 'Control+Shift+z' into its keys ['Control', 'Shift', 'z'].
- * A '+' can be used as a key as well, e.g. 'a++' becomes ['a', '+'].
+ * A '+' can be used as a key as well, e.g. 'a++' becomes ['a', '+'] and '+' becomes ['+'].
  *
  * @internal
  */
 export function parseKeyCombination(keyCombination: string): string[] {
   /*
    * we first replace all '+' with '\n'  which we will use to split the keys on
+   * then we restore a leading '+' that is a key and not a separator, this way we can support '+' and '++key'
    * then we replace '\n\n' with '\n+', this way we can also support the combination 'key++'
    * in the end we simply split on '\n' to get the key array
    */
-  return keyCombination.replace(/\+/g, '\n').replace('\n\n', '\n+').split('\n');
+  return keyCombination
+    .replace(/\+/g, '\n')
+    .replace(/^\n(?=\n|$)/, '+')
+    .replace('\n\n', '\n+')
+    .split('\n');
 }
 
 /**
