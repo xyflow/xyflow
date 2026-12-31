@@ -13,6 +13,7 @@ import {
   type Transform,
   type XYPosition,
   type Rect,
+  type Box,
   type NodeOrigin,
   type NodeBase,
   type EdgeBase,
@@ -353,14 +354,13 @@ export const getConnectedEdges = <NodeType extends NodeBase = NodeBase, EdgeType
   return edges.filter((edge) => nodeIds.has(edge.source) || nodeIds.has(edge.target));
 };
 
-function getFitViewNodes<
+function getFitViewBounds<
   Params extends NodeLookup<InternalNodeBase<NodeBase>>,
   Options extends FitViewOptionsBase<NodeBase>,
 >(nodeLookup: Params, options?: Options) {
-  const fitViewNodes: NodeLookup = new Map();
-  const optionNodeIds = options?.nodes ? new Set(options.nodes.map((node) => node.id)) : null;
+  let box: Box | undefined;
 
-  nodeLookup.forEach((n) => {
+  function includeNode(n: InternalNodeBase) {
     let isVisible: boolean;
 
     if (options?.includeHiddenNodes) {
@@ -376,12 +376,24 @@ function getFitViewNodes<
       isVisible = Boolean(n.measured.width && n.measured.height && !n.hidden);
     }
 
-    if (isVisible && (!optionNodeIds || optionNodeIds.has(n.id))) {
-      fitViewNodes.set(n.id, n);
+    if (isVisible) {
+      const nodeBox = nodeToBox(n);
+      box = box ? getBoundsOfBoxes(box, nodeBox) : nodeBox;
     }
-  });
+  }
 
-  return fitViewNodes;
+  if (options?.nodes) {
+    for (const { id } of options.nodes) {
+      const node = nodeLookup.get(id);
+      if (node) {
+        includeNode(node);
+      }
+    }
+  } else {
+    nodeLookup.forEach(includeNode);
+  }
+
+  return box && boxToRect(box);
 }
 
 export async function fitViewport<
@@ -395,13 +407,11 @@ export async function fitViewport<
     return true;
   }
 
-  const nodesToFit = getFitViewNodes(nodes, options);
+  const bounds = getFitViewBounds(nodes, options);
 
-  if (nodesToFit.size === 0) {
+  if (!bounds) {
     return true;
   }
-
-  const bounds = getInternalNodesBounds(nodesToFit);
 
   const viewport = getViewportForBounds(
     bounds,
