@@ -295,5 +295,23 @@ test.describe('Keyboard', () => {
       await page.mouse.click(5, 5);
       await expect(pane).not.toHaveClass(/selection/);
     });
+
+    test('a delete key with a modifier deletes the selected node', async ({ page }) => {
+      await page.goto('/tests/generic/keyboard/modifier-key');
+      await page.waitForSelector('[data-id="ab"]', { timeout: 5000 });
+      const nodeA = page.locator('[data-id="a"]');
+
+      await nodeA.click();
+      await expect(nodeA).toHaveClass(/selected/);
+
+      // only the exact definitions delete, 'Delete' has no modifier and 'd' needs one
+      await page.keyboard.press('Control+Delete');
+      await page.keyboard.press('d');
+      await page.waitForTimeout(100);
+      await expect(nodeA).toHaveCount(1);
+
+      await page.keyboard.press('Control+d');
+      await expect(nodeA).toHaveCount(0);
+    });
   });
 });

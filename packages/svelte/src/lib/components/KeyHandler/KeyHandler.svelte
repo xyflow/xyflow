@@ -172,7 +172,9 @@
         detail.originalEvent.ctrlKey ||
         detail.originalEvent.metaKey ||
         detail.originalEvent.shiftKey;
-      if (!isModifierKey && !isInputDOMNode(detail.originalEvent)) {
+      // a key defined with a modifier only triggers when exactly that modifier is pressed
+      const hasModifier = [detail.trigger.modifier || []].flat(2).length > 0;
+      if ((hasModifier || !isModifierKey) && !isInputDOMNode(detail.originalEvent)) {
         store.deleteKeyPressed = true;
         handleDelete();
       }
