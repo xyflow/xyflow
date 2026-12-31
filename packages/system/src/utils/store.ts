@@ -246,7 +246,12 @@ export function adoptUserNodes<NodeType extends NodeBase>(
       updatedNodes.add(id);
     } else if (node.internals.isParent && !parentLookup.has(id)) {
       // An unchanged parent can lose its last child without receiving a new user node.
-      updateNode({ ...node, internals: { ...node.internals, isParent: false } });
+      const internals = { ...node.internals, isParent: false };
+      if (internals.rootParentIndex !== undefined) {
+        // Keep the group's index so it returns to the same layer if a child is added again.
+        internals.z = calculateZ(internals.userNode, selectedNodeZ, _options.zIndexMode);
+      }
+      updateNode({ ...node, internals });
     }
   }
 
@@ -327,22 +332,31 @@ function updateChildNode<NodeType extends NodeBase>(
   const mergedOptions = mergeObjects(adoptUserNodesDefaultOptions, options);
   const { zIndexMode } = mergedOptions;
   const parentId = node.parentId!;
-  const parentNode = nodeLookup.get(parentId);
+  let parentNode = nodeLookup.get(parentId);
 
   if (!parentNode) {
     console.warn(`Parent node ${parentId} not found.`);
     return;
   }
 
-  // We just want to set the rootParentIndex for the first child
+  // Apply the group offset once, when the first child appears or returns.
   if (
     rootParentIndex &&
     !parentNode.parentId &&
-    parentNode.internals.rootParentIndex === undefined &&
+    (!parentNode.internals.isParent || parentNode.internals.rootParentIndex === undefined) &&
     zIndexMode === 'auto'
   ) {
-    parentNode.internals.rootParentIndex = ++rootParentIndex.i;
-    parentNode.internals.z = parentNode.internals.z + rootParentIndex.i * ROOT_PARENT_Z_INCREMENT;
+    const index = parentNode.internals.rootParentIndex ?? ++rootParentIndex.i;
+    parentNode = {
+      ...parentNode,
+      internals: {
+        ...parentNode.internals,
+        isParent: true,
+        rootParentIndex: index,
+        z: parentNode.internals.z + index * ROOT_PARENT_Z_INCREMENT,
+      },
+    };
+    updateNode(parentNode);
   }
 
   // But we need to update rootParentIndex.i also when parent has not been updated
