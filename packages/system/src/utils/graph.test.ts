@@ -81,13 +81,13 @@ describe('fitViewport', () => {
     const panZoom = { setViewport } as unknown as PanZoomInstance;
 
     // `nodes` is read from the fit view options at runtime (React Flow passes its `fitViewOptions`)
-    const fit = (options: { nodes: { id: string }[] }) =>
+    const fit = (options?: { nodes?: { id: string }[]; includeHiddenNodes?: boolean; padding?: number }) =>
       fitViewport(
         { nodes, width: 1000, height: 800, panZoom, minZoom: 0.5, maxZoom: 2 },
         options as Parameters<typeof fitViewport>[1]
       );
 
-    return { fit, setViewport };
+    return { fit, setViewport, nodes };
   }
 
   it('fits the given nodes', async () => {
@@ -95,6 +95,39 @@ describe('fitViewport', () => {
 
     await expect(fit({ nodes: [{ id: 'a' }] })).resolves.toBe(true);
     expect(setViewport).toHaveBeenCalledTimes(1);
+  });
+
+  it('fits a subset without measuring unrelated nodes', async () => {
+    const { fit, setViewport, nodes } = setup();
+    const readDimensions = vi.fn(() => ({ width: 100, height: 50 }));
+    nodes.set('other', {
+      ...createInternalNode('other', 200, 200),
+      get measured() {
+        return readDimensions();
+      },
+    });
+
+    await fit({ nodes: [{ id: 'missing' }, { id: 'b' }, { id: 'hidden' }, { id: 'b' }] });
+
+    expect(setViewport).toHaveBeenCalledWith({ x: -400, y: -250, zoom: 2 }, expect.anything());
+    expect(readDimensions).not.toHaveBeenCalled();
+  });
+
+  it('includes requested hidden nodes with declared dimensions before measurement', async () => {
+    const { fit, setViewport, nodes } = setup();
+    nodes.set('hidden', { ...createInternalNode('hidden', 800, 600, true), measured: {}, width: 100, height: 50 });
+
+    await fit({ nodes: [{ id: 'hidden' }], includeHiddenNodes: true });
+
+    expect(setViewport).toHaveBeenCalledWith({ x: -1200, y: -850, zoom: 2 }, expect.anything());
+  });
+
+  it('fits all measured visible nodes when no subset is requested', async () => {
+    const { fit, setViewport } = setup();
+
+    await fit({ padding: 0 });
+
+    expect(setViewport).toHaveBeenCalledWith({ x: 0, y: 50, zoom: 2 }, expect.anything());
   });
 
   it.each([
