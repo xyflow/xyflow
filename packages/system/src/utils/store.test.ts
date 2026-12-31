@@ -20,6 +20,40 @@ describe('adoptUserNodes', () => {
     expect(nodeLookup.get('1')).toHaveProperty('internals');
   });
 
+  it('removes the automatic parent z-index when an unchanged node loses its last child', () => {
+    const parent: NodeBase = { id: 'p', data: {}, position: { x: 0, y: 0 }, zIndex: 3, selected: true };
+    const child: NodeBase = { id: 'c', data: {}, position: { x: 10, y: 10 }, parentId: parent.id };
+    const options = { zIndexMode: 'auto' } as const;
+    const nodeLookup: NodeLookup = new Map();
+    const parentLookup: ParentLookup = new Map();
+
+    adoptUserNodes([parent, child], nodeLookup, parentLookup, options);
+    const before = nodeLookup.get(parent.id)!.internals;
+    adoptUserNodes([parent], nodeLookup, parentLookup, options);
+    const after = nodeLookup.get(parent.id)!.internals;
+
+    expect(after.z).toBe(setup([parent], options).get(parent.id)!.internals.z);
+    expect(after.z).toBeLessThan(before.z);
+  });
+
+  it('keeps the stacking order when groups regain their children in reverse order', () => {
+    const a: NodeBase = { id: 'a', data: {}, position: { x: 0, y: 0 } };
+    const b: NodeBase = { ...a, id: 'b' };
+    const childA: NodeBase = { ...a, id: 'A', parentId: a.id };
+    const childB: NodeBase = { ...b, id: 'B', parentId: b.id };
+    const nodeLookup: NodeLookup = new Map();
+    const parentLookup: ParentLookup = new Map();
+    const update = (nodes: NodeBase[]) => {
+      adoptUserNodes(nodes, nodeLookup, parentLookup, { zIndexMode: 'auto' });
+      return nodes.map(({ id }) => nodeLookup.get(id)!.internals.z);
+    };
+
+    const initial = update([a, childA, b, childB]);
+    expect(update([a, b])).toEqual([0, 0]);
+    update([a, b, childB]);
+    expect(update([a, childA, b, childB])).toEqual(initial);
+  });
+
   it('calculates positionAbsolute with nodeOrigin', () => {
     const nodeLookup = setup(
       [{ id: '1', data: { label: 'node' }, position: { x: 250, y: 5 }, measured: { width: 100, height: 50 } }],
