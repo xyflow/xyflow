@@ -182,7 +182,16 @@ const createStore = (options: Parameters<typeof getInitialState>[0]) => {
        * new dimensions and update the nodes.
        */
       updateNodeInternals: (updates) => {
-        const { emitNodeChanges, domNode, nodeOrigin, nodeExtent, fitViewQueued, zIndexMode, pubSub } = get();
+        const {
+          emitNodeChanges,
+          domNode,
+          nodeOrigin,
+          nodeExtent,
+          fitViewQueued,
+          zIndexMode,
+          elevateNodesOnSelect,
+          pubSub,
+        } = get();
         const { nodeLookup, parentLookup } = nodesStore.getState();
 
         const { changes, updatedInternals, updatedNodes } = updateNodeInternalsSystem(
@@ -192,7 +201,8 @@ const createStore = (options: Parameters<typeof getInitialState>[0]) => {
           domNode,
           nodeOrigin,
           nodeExtent,
-          zIndexMode
+          zIndexMode,
+          elevateNodesOnSelect
         );
 
         if (!updatedInternals) {

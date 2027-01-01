@@ -150,6 +150,7 @@ export function useActions<NodeType extends Node = Node, EdgeType extends Edge =
       toRaw(state.nodeOrigin),
       toRaw(state.nodeExtent),
       state.zIndexMode,
+      state.elevateNodesOnSelect,
     );
 
     if (updatedInternals) {
