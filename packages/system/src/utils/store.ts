@@ -525,7 +525,8 @@ export function updateNodeInternals<NodeType extends InternalNodeBase>(
   domNode: HTMLElement | null,
   nodeOrigin?: NodeOrigin,
   nodeExtent?: CoordinateExtent,
-  zIndexMode?: ZIndexMode
+  zIndexMode?: ZIndexMode,
+  elevateNodesOnSelect?: boolean
 ): { changes: (DimensionChange | PositionChange)[]; updatedInternals: boolean; updatedNodes: Set<string> } {
   const updatedNodes = new Set<string>();
   const updateNode = (node: NodeType) => {
@@ -604,7 +605,7 @@ export function updateNodeInternals<NodeType extends InternalNodeBase>(
   }
 
   if (updatedInternals) {
-    const childOptions = { nodeOrigin, nodeExtent, zIndexMode };
+    const childOptions = { nodeOrigin, nodeExtent, zIndexMode, elevateNodesOnSelect };
     for (const childNodes of parentLookup.values()) {
       for (const childId of childNodes.keys()) {
         const childNode = nodeLookup.get(childId);

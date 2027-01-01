@@ -172,4 +172,29 @@ describe('updateNodeInternals', () => {
 
     expect(() => updateNodeInternals(updates, nodeLookup, parentLookup, domNode, [0, 0])).not.toThrow();
   });
+
+  it('respects elevateNodesOnSelect when a selected child is measured', () => {
+    const { domNode, nodeElement } = stubDom();
+    const nodeLookup: NodeLookup = new Map();
+    const parentLookup: ParentLookup = new Map();
+    const measured = { width: 50, height: 50 };
+
+    adoptUserNodes(
+      [
+        { id: 'parent', data: {}, position: { x: 0, y: 0 }, measured: { width: 200, height: 200 } },
+        { id: 'child', data: {}, position: { x: 0, y: 0 }, parentId: 'parent', selected: true, measured },
+      ],
+      nodeLookup,
+      parentLookup,
+      { elevateNodesOnSelect: false }
+    );
+    const z = nodeLookup.get('child')!.internals.z;
+
+    const updates = new Map<string, InternalNodeUpdate>([
+      ['child', { id: 'child', nodeElement: nodeElement(50, 50), force: true }],
+    ]);
+    updateNodeInternals(updates, nodeLookup, parentLookup, domNode, [0, 0], undefined, 'basic', false);
+
+    expect(nodeLookup.get('child')!.internals.z).toBe(z);
+  });
 });

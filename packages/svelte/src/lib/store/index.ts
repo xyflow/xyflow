@@ -102,7 +102,8 @@ export function createStore<NodeType extends Node = Node, EdgeType extends Edge 
       store.domNode,
       store.nodeOrigin,
       store.nodeExtent,
-      store.zIndexMode
+      store.zIndexMode,
+      store.elevateNodesOnSelect
     );
 
     if (!updatedInternals) {

@@ -139,6 +139,7 @@ export function getInitialStore<NodeType extends Node = Node, EdgeType extends E
     width = $state.raw<number>(signals.width ?? 0);
     height = $state.raw<number>(signals.height ?? 0);
     zIndexMode = $state.raw<ZIndexMode>(signals.props.zIndexMode ?? 'basic');
+    elevateNodesOnSelect: boolean = $derived(signals.props.elevateNodesOnSelect ?? true);
 
     nodesInitialized: boolean = $derived.by(() => {
       const { nodesInitialized } = adoptUserNodes(
@@ -148,7 +149,7 @@ export function getInitialStore<NodeType extends Node = Node, EdgeType extends E
         {
           nodeExtent: this.nodeExtent,
           nodeOrigin: this.nodeOrigin,
-          elevateNodesOnSelect: signals.props.elevateNodesOnSelect ?? true,
+          elevateNodesOnSelect: this.elevateNodesOnSelect,
           checkEquality: true,
           zIndexMode: this.zIndexMode
         }
