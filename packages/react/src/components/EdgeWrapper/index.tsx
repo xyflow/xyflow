@@ -208,7 +208,7 @@ function EdgeWrapper<EdgeType extends Edge = Edge>({
         aria-label={
           edge.ariaLabel === null ? undefined : edge.ariaLabel || `Edge from ${edge.source} to ${edge.target}`
         }
-        aria-describedby={isFocusable ? `${ARIA_EDGE_DESC_KEY}-${rfId}` : undefined}
+        aria-describedby={isFocusable && !disableKeyboardA11y ? `${ARIA_EDGE_DESC_KEY}-${rfId}` : undefined}
         ref={edgeRef}
         {...edge.domAttributes}
       >
