@@ -30,6 +30,29 @@ async function dragPane(page: Page) {
 }
 
 test.describe('Keyboard', () => {
+  test.describe('edge keyboard instructions', () => {
+    test.skip(FRAMEWORK !== 'react', 'React Flow keyboard accessibility');
+
+    test('describes keyboard selection by default', async ({ page }) => {
+      await page.goto('/tests/generic/keyboard/general');
+      const edge = page.locator('[data-id="ab"]');
+
+      await expect(edge).toHaveAccessibleDescription(/enter or space to select an edge/i);
+      await edge.press('Enter');
+      await expect(edge).toHaveClass(/selected/);
+    });
+
+    test('omits keyboard instructions when disableKeyboardA11y is set', async ({ page }) => {
+      await page.goto('/tests/generic/keyboard/disabled');
+      const edge = page.locator('[data-id="ab"]');
+
+      await edge.press('Enter');
+      await expect(edge).toBeFocused();
+      await expect(edge).not.toHaveClass(/selected/);
+      await expect(edge).toHaveAccessibleDescription('');
+    });
+  });
+
   test.describe('lost keyup', () => {
     test.beforeEach(async ({ page }) => {
       await page.goto('/tests/generic/keyboard/general');
